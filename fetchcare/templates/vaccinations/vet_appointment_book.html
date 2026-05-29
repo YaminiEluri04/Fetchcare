@@ -1,0 +1,680 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Book Vet Appointment{% endblock %}
+
+{% block extra_css %}
+<style>
+    .booking-layout {
+        max-width: 900px;
+        margin: 0 auto;
+        padding: 20px;
+    }
+
+    .booking-header {
+        background: linear-gradient(135deg, #2196F3 0%, #1565C0 100%);
+        border-radius: 20px;
+        padding: 35px;
+        color: white;
+        text-align: center;
+        margin-bottom: 30px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .booking-header::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -30%;
+        width: 80%;
+        height: 200%;
+        background: radial-gradient(circle, rgba(255, 255, 255, 0.08) 0%, transparent 60%);
+    }
+
+    .booking-header h1 {
+        font-family: 'Outfit', sans-serif;
+        font-size: 2rem;
+        font-weight: 800;
+    }
+
+    .booking-header p {
+        opacity: 0.9;
+    }
+
+    /* Steps indicator */
+    .steps-bar {
+        display: flex;
+        justify-content: center;
+        gap: 8px;
+        margin-bottom: 30px;
+    }
+
+    .step-dot {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        font-size: 0.9rem;
+        transition: all 0.4s;
+        background: #e0e0e0;
+        color: #999;
+    }
+
+    .step-dot.active {
+        background: linear-gradient(135deg, #2196F3, #1565C0);
+        color: white;
+        box-shadow: 0 4px 12px rgba(33, 150, 243, 0.4);
+        transform: scale(1.15);
+    }
+
+    .step-dot.done {
+        background: #4CAF50;
+        color: white;
+    }
+
+    .step-line {
+        width: 40px;
+        height: 3px;
+        background: #e0e0e0;
+        align-self: center;
+        transition: background 0.4s;
+    }
+
+    .step-line.done {
+        background: #4CAF50;
+    }
+
+    /* Step panels */
+    .step-panel {
+        display: none;
+        animation: fadeIn 0.5s ease;
+    }
+
+    .step-panel.active {
+        display: block;
+    }
+
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(15px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .panel-card {
+        background: white;
+        border-radius: 20px;
+        padding: 32px;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+        border: 1px solid #f0f0f0;
+    }
+
+    .panel-title {
+        font-family: 'Outfit', sans-serif;
+        font-weight: 700;
+        font-size: 1.2rem;
+        margin-bottom: 20px;
+        color: #1a1a2e;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    /* Location bar */
+    .loc-bar {
+        background: linear-gradient(135deg, #e8f5e9, #f1f8e9);
+        border-radius: 14px;
+        padding: 16px 20px;
+        margin-bottom: 20px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        border: 1px solid #c8e6c9;
+    }
+
+    .loc-bar.loading {
+        background: linear-gradient(135deg, #fff3e0, #fbe9e7);
+        border-color: #ffcc80;
+    }
+
+    .loc-bar .icon {
+        font-size: 1.5rem;
+    }
+
+    /* Clinic cards */
+    .clinic-cards {
+        display: grid;
+        gap: 12px;
+    }
+
+    .clinic-card {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16px 20px;
+        border: 2px solid #e0e0e0;
+        border-radius: 14px;
+        cursor: pointer;
+        transition: all 0.3s;
+        background: white;
+    }
+
+    .clinic-card:hover {
+        border-color: #2196F3;
+        background: #E3F2FD;
+        transform: translateX(4px);
+    }
+
+    .clinic-card.selected {
+        border-color: #2196F3;
+        background: #E3F2FD;
+        box-shadow: 0 2px 12px rgba(33, 150, 243, 0.15);
+    }
+
+    .clinic-card .c-name {
+        font-weight: 700;
+        color: #1a1a2e;
+    }
+
+    .clinic-card .c-detail {
+        font-size: 0.82rem;
+        color: #757575;
+        margin-top: 2px;
+    }
+
+    .clinic-card .c-dist {
+        font-weight: 700;
+        color: #2196F3;
+    }
+
+    .clinic-card .c-rate {
+        font-size: 0.8rem;
+        color: #f59e0b;
+    }
+
+    /* Vet cards */
+    .vet-cards {
+        display: grid;
+        gap: 12px;
+    }
+
+    .vet-card {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 16px 20px;
+        border: 2px solid #e0e0e0;
+        border-radius: 14px;
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+
+    .vet-card:hover {
+        border-color: #4CAF50;
+        background: #E8F5E9;
+    }
+
+    .vet-card.selected {
+        border-color: #4CAF50;
+        background: #E8F5E9;
+    }
+
+    .vet-card .v-avatar {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #66bb6a, #388e3c);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: 700;
+        font-size: 1rem;
+    }
+
+    .vet-card .v-name {
+        font-weight: 700;
+    }
+
+    .vet-card .v-spec {
+        font-size: 0.82rem;
+        color: #757575;
+    }
+
+    /* Date/time select */
+    .time-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+        gap: 8px;
+        margin-top: 12px;
+    }
+
+    .time-slot {
+        padding: 10px;
+        text-align: center;
+        border: 2px solid #e0e0e0;
+        border-radius: 10px;
+        cursor: pointer;
+        transition: all 0.3s;
+        font-weight: 600;
+        font-size: 0.9rem;
+    }
+
+    .time-slot:hover {
+        border-color: #FF9F45;
+        background: #FFF8F0;
+    }
+
+    .time-slot.selected {
+        border-color: #FF9F45;
+        background: #FFF8F0;
+        box-shadow: 0 2px 8px rgba(255, 159, 69, 0.2);
+    }
+
+    /* Confirmation card */
+    .confirm-card {
+        background: linear-gradient(135deg, #f5f5f5, #fafafa);
+        border-radius: 16px;
+        padding: 24px;
+        border: 2px solid #e0e0e0;
+    }
+
+    .confirm-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 10px 0;
+        border-bottom: 1px solid #eee;
+    }
+
+    .confirm-row:last-child {
+        border-bottom: none;
+    }
+
+    .confirm-label {
+        color: #757575;
+        font-weight: 500;
+    }
+
+    .confirm-value {
+        font-weight: 700;
+        color: #1a1a2e;
+    }
+
+    .btn-next,
+    .btn-back {
+        padding: 14px 32px;
+        border: none;
+        border-radius: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.3s;
+        font-family: 'Outfit', sans-serif;
+        font-size: 1rem;
+    }
+
+    .btn-next {
+        background: linear-gradient(135deg, #2196F3, #1565C0);
+        color: white;
+        box-shadow: 0 4px 12px rgba(33, 150, 243, 0.3);
+    }
+
+    .btn-next:hover {
+        transform: translateY(-2px);
+    }
+
+    .btn-back {
+        background: #eee;
+        color: #666;
+    }
+
+    .btn-confirm {
+        background: linear-gradient(135deg, #4CAF50, #388E3C);
+        color: white;
+        box-shadow: 0 4px 12px rgba(76, 175, 80, 0.3);
+    }
+
+    .btn-confirm:hover {
+        transform: translateY(-2px);
+    }
+
+    .btn-bar {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 24px;
+    }
+
+    .form-input-booking {
+        width: 100%;
+        padding: 12px 16px;
+        border: 2px solid #e0e0e0;
+        border-radius: 12px;
+        font-size: 0.95rem;
+        font-family: inherit;
+        transition: all 0.3s;
+    }
+
+    .form-input-booking:focus {
+        border-color: #2196F3;
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(33, 150, 243, 0.15);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="booking-layout">
+    <div class="booking-header">
+        <h1>🏥 Book Vet Appointment</h1>
+        <p>Find nearby vets and book appointments in minutes</p>
+    </div>
+
+    <!-- Steps Bar -->
+    <div class="steps-bar">
+        <div class="step-dot active" id="dot-1">1</div>
+        <div class="step-line" id="line-1"></div>
+        <div class="step-dot" id="dot-2">2</div>
+        <div class="step-line" id="line-2"></div>
+        <div class="step-dot" id="dot-3">3</div>
+        <div class="step-line" id="line-3"></div>
+        <div class="step-dot" id="dot-4">4</div>
+        <div class="step-line" id="line-4"></div>
+        <div class="step-dot" id="dot-5">5</div>
+    </div>
+
+    <form method="post" id="booking-form">
+        {% csrf_token %}
+        <input type="hidden" name="clinic_name" id="h_clinic_name">
+        <input type="hidden" name="clinic_lat" id="h_clinic_lat">
+        <input type="hidden" name="clinic_lon" id="h_clinic_lon">
+        <input type="hidden" name="vet_name" id="h_vet_name">
+        <input type="hidden" name="appointment_date" id="h_appt_date">
+        <input type="hidden" name="time_slot" id="h_time_slot">
+        <input type="hidden" name="dog_id" id="h_dog_id">
+        <input type="hidden" name="reason" id="h_reason">
+
+        <!-- Step 1: Location & Dog -->
+        <div class="step-panel active" id="step-1">
+            <div class="panel-card">
+                <div class="panel-title">📍 Detect Location & Select Dog</div>
+                <div class="loc-bar loading" id="loc-bar">
+                    <span class="icon">📍</span>
+                    <div>
+                        <strong id="loc-text">Detecting location...</strong>
+                        <div style="font-size:0.82rem;color:#666;" id="loc-coords"></div>
+                    </div>
+                </div>
+                <div style="margin-bottom:16px;">
+                    <label style="font-weight:600;display:block;margin-bottom:6px;">Select Dog</label>
+                    <select id="b_dog" class="form-input-booking" required>
+                        <option value="">-- Select your dog --</option>
+                        {% for dog in dogs %}
+                        <option value="{{ dog.id }}">{{ dog.name }} ({{ dog.get_breed_display }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label style="font-weight:600;display:block;margin-bottom:6px;">Reason for Visit</label>
+                    <textarea id="b_reason" class="form-input-booking" rows="2"
+                        placeholder="General checkup, vaccination, etc.">General Checkup</textarea>
+                </div>
+                <div class="btn-bar">
+                    <div></div><button type="button" class="btn-next" onclick="goStep(2)">Next →</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step 2: Select Clinic -->
+        <div class="step-panel" id="step-2">
+            <div class="panel-card">
+                <div class="panel-title">🏥 Select Veterinary Clinic</div>
+                <div class="clinic-cards" id="b-clinics">
+                    <div style="text-align:center;padding:30px;color:#999;">Loading nearby clinics...</div>
+                </div>
+                <div class="btn-bar">
+                    <button type="button" class="btn-back" onclick="goStep(1)">← Back</button>
+                    <button type="button" class="btn-next" onclick="goStep(3)">Next →</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step 3: Select Vet Doctor -->
+        <div class="step-panel" id="step-3">
+            <div class="panel-card">
+                <div class="panel-title">👨‍⚕️ Select Veterinarian</div>
+                <div class="vet-cards" id="b-vets">
+                    <div style="color:#999;">Select a clinic first</div>
+                </div>
+                <div class="btn-bar">
+                    <button type="button" class="btn-back" onclick="goStep(2)">← Back</button>
+                    <button type="button" class="btn-next" onclick="goStep(4)">Next →</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step 4: Date & Time -->
+        <div class="step-panel" id="step-4">
+            <div class="panel-card">
+                <div class="panel-title">📅 Select Date & Time</div>
+                <div style="margin-bottom:16px;">
+                    <label style="font-weight:600;display:block;margin-bottom:6px;">Appointment Date</label>
+                    <input type="date" id="b_date" class="form-input-booking" required>
+                </div>
+                <label style="font-weight:600;display:block;margin-bottom:6px;">Select Time Slot</label>
+                <div class="time-grid" id="time-grid">
+                    <div class="time-slot" onclick="selectTime(this,'09:00')">9:00 AM</div>
+                    <div class="time-slot" onclick="selectTime(this,'09:30')">9:30 AM</div>
+                    <div class="time-slot" onclick="selectTime(this,'10:00')">10:00 AM</div>
+                    <div class="time-slot" onclick="selectTime(this,'10:30')">10:30 AM</div>
+                    <div class="time-slot" onclick="selectTime(this,'11:00')">11:00 AM</div>
+                    <div class="time-slot" onclick="selectTime(this,'11:30')">11:30 AM</div>
+                    <div class="time-slot" onclick="selectTime(this,'12:00')">12:00 PM</div>
+                    <div class="time-slot" onclick="selectTime(this,'14:00')">2:00 PM</div>
+                    <div class="time-slot" onclick="selectTime(this,'14:30')">2:30 PM</div>
+                    <div class="time-slot" onclick="selectTime(this,'15:00')">3:00 PM</div>
+                    <div class="time-slot" onclick="selectTime(this,'15:30')">3:30 PM</div>
+                    <div class="time-slot" onclick="selectTime(this,'16:00')">4:00 PM</div>
+                    <div class="time-slot" onclick="selectTime(this,'16:30')">4:30 PM</div>
+                    <div class="time-slot" onclick="selectTime(this,'17:00')">5:00 PM</div>
+                </div>
+                <div class="btn-bar">
+                    <button type="button" class="btn-back" onclick="goStep(3)">← Back</button>
+                    <button type="button" class="btn-next" onclick="goStep(5)">Next →</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step 5: Confirm -->
+        <div class="step-panel" id="step-5">
+            <div class="panel-card">
+                <div class="panel-title">✅ Confirm Appointment</div>
+                <div class="confirm-card">
+                    <div class="confirm-row"><span class="confirm-label">🐶 Dog</span><span class="confirm-value"
+                            id="c-dog"></span></div>
+                    <div class="confirm-row"><span class="confirm-label">🏥 Clinic</span><span class="confirm-value"
+                            id="c-clinic"></span></div>
+                    <div class="confirm-row"><span class="confirm-label">👨‍⚕️ Doctor</span><span class="confirm-value"
+                            id="c-vet"></span></div>
+                    <div class="confirm-row"><span class="confirm-label">📅 Date</span><span class="confirm-value"
+                            id="c-date"></span></div>
+                    <div class="confirm-row"><span class="confirm-label">🕐 Time</span><span class="confirm-value"
+                            id="c-time"></span></div>
+                    <div class="confirm-row"><span class="confirm-label">📝 Reason</span><span class="confirm-value"
+                            id="c-reason"></span></div>
+                </div>
+                <div class="btn-bar">
+                    <button type="button" class="btn-back" onclick="goStep(4)">← Back</button>
+                    <button type="submit" class="btn-next btn-confirm">✅ Confirm Booking</button>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        let userLat = parseFloat('{{ user_lat|default:"0" }}');
+        let userLon = parseFloat('{{ user_lon|default:"0" }}');
+        let clinics = [];
+        let selectedClinic = null, selectedVet = null, selectedTime = null;
+
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('b_date').value = today;
+        document.getElementById('b_date').min = today;
+
+        // Geolocation
+        if ('geolocation' in navigator) {
+            navigator.geolocation.getCurrentPosition(function (pos) {
+                userLat = pos.coords.latitude;
+                userLon = pos.coords.longitude;
+                updateLoc(userLat, userLon);
+                loadClinics(userLat, userLon);
+            }, function () {
+                if (userLat !== 0) { updateLoc(userLat, userLon); loadClinics(userLat, userLon); }
+                else document.getElementById('loc-text').textContent = 'Location not available';
+            });
+        }
+
+        function updateLoc(lat, lon) {
+            const bar = document.getElementById('loc-bar');
+            bar.classList.remove('loading');
+            document.getElementById('loc-text').textContent = '📍 Location detected';
+            document.getElementById('loc-coords').textContent = `Lat: ${lat.toFixed(4)}, Lon: ${lon.toFixed(4)}`;
+            fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`)
+                .then(r => r.json()).then(d => {
+                    const a = d.address || {};
+                    document.getElementById('loc-text').textContent = `📍 ${a.city || a.town || a.village || 'Near you'}${a.suburb ? ', ' + a.suburb : ''}`;
+                }).catch(() => { });
+        }
+
+        function calcDist(lat1, lon1, lat2, lon2) {
+            const R = 6371, dLat = (lat2 - lat1) * Math.PI / 180, dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+            return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        }
+
+        function loadClinics(lat, lon) {
+            const q = `[out:json];node(around:25000,${lat},${lon})[amenity=veterinary];out;`;
+            const urls = [
+                `https://overpass-api.de/api/interpreter?data=${encodeURIComponent(q)}`,
+                `https://overpass.kumi.systems/api/interpreter?data=${encodeURIComponent(q)}`
+            ];
+            function tryF(i) {
+                const ctrl = new AbortController(); setTimeout(() => ctrl.abort(), 15000);
+                fetch(urls[i % urls.length], { signal: ctrl.signal }).then(r => r.json()).then(d => {
+                    if (d.elements && d.elements.length > 0) {
+                        clinics = d.elements.map(e => ({
+                            name: e.tags.name || 'Vet Clinic', lat: e.lat, lon: e.lon,
+                            dist: calcDist(lat, lon, e.lat, e.lon).toFixed(1),
+                            rating: (Math.random() * (5 - 3.8) + 3.8).toFixed(1), phone: e.tags.phone || 'N/A'
+                        }))
+                            .sort((a, b) => a.dist - b.dist).slice(0, 10);
+                    } else simClinics(lat, lon);
+                    renderClinics();
+                }).catch(() => { if (i < 2) tryF(i + 1); else { simClinics(lat, lon); renderClinics(); } });
+            }
+            tryF(0);
+        }
+
+        function simClinics(lat, lon) {
+            const ns = ['Happy Paws Veterinary Clinic', 'Pet Care Animal Hospital', 'PawLife Veterinary Center', 'City Pet Hospital', 'Furry Friends Vet Clinic'];
+            clinics = ns.map((n, i) => ({
+                name: n, lat: lat + (Math.random() - .5) * .02, lon: lon + (Math.random() - .5) * .02,
+                dist: (1.2 + i * 1.3).toFixed(1), rating: (4 + Math.random() * .9).toFixed(1), phone: 'N/A'
+            }));
+        }
+
+        function renderClinics() {
+            const el = document.getElementById('b-clinics');
+            el.innerHTML = clinics.map((c, i) => `
+        <div class="clinic-card" onclick="pickClinic(${i})">
+            <div><div class="c-name">🏥 ${c.name}</div><div class="c-detail">📞 ${c.phone}</div></div>
+            <div style="text-align:right"><div class="c-dist">${c.dist} km</div><div class="c-rate">⭐ ${c.rating}</div></div>
+        </div>`).join('');
+        }
+
+        window.pickClinic = function (i) {
+            document.querySelectorAll('.clinic-card').forEach(e => e.classList.remove('selected'));
+            document.querySelectorAll('.clinic-card')[i].classList.add('selected');
+            selectedClinic = clinics[i];
+            document.getElementById('h_clinic_name').value = selectedClinic.name;
+            document.getElementById('h_clinic_lat').value = selectedClinic.lat;
+            document.getElementById('h_clinic_lon').value = selectedClinic.lon;
+            // load vets
+            fetch(`{% url 'simulated_vets_api' %}?clinic_name=${encodeURIComponent(selectedClinic.name)}`)
+                .then(r => r.json()).then(d => {
+                    const ve = document.getElementById('b-vets');
+                    ve.innerHTML = d.vets.map((v, j) => {
+                        const ini = v.name.replace('Dr. ', '').split(' ').map(n => n[0]).join('');
+                        return `<div class="vet-card" onclick="pickVet(this,'${v.name}')">
+                        <div class="v-avatar">${ini}</div>
+                        <div><div class="v-name">${v.name}</div><div class="v-spec">${v.specialization} · ${v.experience} yrs · ⭐ ${v.rating}</div></div>
+                    </div>`;
+                    }).join('');
+                });
+        };
+
+        window.pickVet = function (el, name) {
+            document.querySelectorAll('.vet-card').forEach(e => e.classList.remove('selected'));
+            el.classList.add('selected'); selectedVet = name;
+            document.getElementById('h_vet_name').value = name;
+        };
+
+        window.selectTime = function (el, val) {
+            document.querySelectorAll('.time-slot').forEach(e => e.classList.remove('selected'));
+            el.classList.add('selected'); selectedTime = val;
+            document.getElementById('h_time_slot').value = val;
+        };
+
+        const timeLabels = {
+            '09:00': '9:00 AM', '09:30': '9:30 AM', '10:00': '10:00 AM', '10:30': '10:30 AM',
+            '11:00': '11:00 AM', '11:30': '11:30 AM', '12:00': '12:00 PM', '14:00': '2:00 PM', '14:30': '2:30 PM',
+            '15:00': '3:00 PM', '15:30': '3:30 PM', '16:00': '4:00 PM', '16:30': '4:30 PM', '17:00': '5:00 PM'
+        };
+
+        window.goStep = function (n) {
+            // Validate
+            if (n === 2) {
+                if (!document.getElementById('b_dog').value) { alert('Please select a dog.'); return; }
+                document.getElementById('h_dog_id').value = document.getElementById('b_dog').value;
+                document.getElementById('h_reason').value = document.getElementById('b_reason').value;
+            }
+            if (n === 3 && !selectedClinic) { alert('Please select a clinic.'); return; }
+            if (n === 4 && !selectedVet) { alert('Please select a veterinarian.'); return; }
+            if (n === 5) {
+                if (!document.getElementById('b_date').value) { alert('Please select a date.'); return; }
+                if (!selectedTime) { alert('Please select a time slot.'); return; }
+                document.getElementById('h_appt_date').value = document.getElementById('b_date').value;
+                // fill confirmation
+                const dogSel = document.getElementById('b_dog');
+                document.getElementById('c-dog').textContent = dogSel.options[dogSel.selectedIndex].text;
+                document.getElementById('c-clinic').textContent = selectedClinic.name;
+                document.getElementById('c-vet').textContent = selectedVet;
+                document.getElementById('c-date').textContent = document.getElementById('b_date').value;
+                document.getElementById('c-time').textContent = timeLabels[selectedTime] || selectedTime;
+                document.getElementById('c-reason').textContent = document.getElementById('b_reason').value;
+            }
+
+            document.querySelectorAll('.step-panel').forEach(p => p.classList.remove('active'));
+            document.getElementById('step-' + n).classList.add('active');
+            for (let i = 1; i <= 5; i++) {
+                const dot = document.getElementById('dot-' + i);
+                dot.classList.remove('active', 'done');
+                if (i < n) dot.classList.add('done');
+                if (i === n) dot.classList.add('active');
+                const line = document.getElementById('line-' + i);
+                if (line) { line.classList.remove('done'); if (i < n) line.classList.add('done'); }
+            }
+        };
+    });
+</script>
+{% endblock %}

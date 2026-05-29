@@ -1,0 +1,806 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Smart Vaccination{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+    .smart-form-layout {
+        max-width: 900px;
+        margin: 0 auto;
+        padding: 20px;
+    }
+
+    .smart-header {
+        background: linear-gradient(135deg, #FF9F45 0%, #FF6B35 100%);
+        border-radius: 20px;
+        padding: 35px;
+        color: white;
+        text-align: center;
+        margin-bottom: 30px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .smart-header::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -50%;
+        width: 100%;
+        height: 200%;
+        background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 60%);
+    }
+
+    .smart-header h1 {
+        font-family: 'Outfit', sans-serif;
+        font-size: 2rem;
+        font-weight: 800;
+        margin-bottom: 8px;
+    }
+
+    .smart-header p {
+        opacity: 0.9;
+        font-size: 1rem;
+    }
+
+    .location-bar {
+        background: linear-gradient(135deg, #e8f5e9, #f1f8e9);
+        border-radius: 16px;
+        padding: 20px 24px;
+        margin-bottom: 24px;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        border: 1px solid #c8e6c9;
+        animation: fadeInUp 0.5s ease;
+    }
+
+    .location-bar .loc-icon {
+        font-size: 2rem;
+    }
+
+    .location-bar .loc-info h4 {
+        margin: 0 0 4px;
+        color: #2e7d32;
+        font-weight: 700;
+    }
+
+    .location-bar .loc-info p {
+        margin: 0;
+        color: #558b2f;
+        font-size: 0.85rem;
+    }
+
+    .location-bar.detecting {
+        background: linear-gradient(135deg, #fff3e0, #fbe9e7);
+        border-color: #ffcc80;
+    }
+
+    .location-bar.detecting .loc-info h4 {
+        color: #e65100;
+    }
+
+    .location-bar.detecting .loc-icon {
+        animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+
+        0%,
+        100% {
+            transform: scale(1);
+        }
+
+        50% {
+            transform: scale(1.2);
+        }
+    }
+
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .ai-banner {
+        background: linear-gradient(135deg, #e3f2fd, #f3e5f5);
+        border-radius: 16px;
+        padding: 18px 24px;
+        margin-bottom: 24px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        border: 1px solid #ce93d8;
+        animation: fadeInUp 0.6s ease;
+    }
+
+    .ai-banner .ai-icon {
+        font-size: 2rem;
+    }
+
+    .ai-banner .ai-text h4 {
+        margin: 0;
+        color: #6a1b9a;
+        font-weight: 700;
+    }
+
+    .ai-banner .ai-text p {
+        margin: 4px 0 0;
+        color: #7b1fa2;
+        font-size: 0.85rem;
+    }
+
+    .form-card {
+        background: white;
+        border-radius: 20px;
+        padding: 32px;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+        border: 1px solid #f0f0f0;
+        animation: fadeInUp 0.7s ease;
+    }
+
+    .form-section {
+        margin-bottom: 28px;
+    }
+
+    .form-section-title {
+        font-family: 'Outfit', sans-serif;
+        font-weight: 700;
+        font-size: 1.1rem;
+        color: #1a1a2e;
+        margin-bottom: 16px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding-bottom: 10px;
+        border-bottom: 2px solid #f0f0f0;
+    }
+
+    .form-section-title .section-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.1rem;
+    }
+
+    .form-section-title .section-icon.blue {
+        background: #e3f2fd;
+    }
+
+    .form-section-title .section-icon.green {
+        background: #e8f5e9;
+    }
+
+    .form-section-title .section-icon.orange {
+        background: #fff3e0;
+    }
+
+    .form-section-title .section-icon.purple {
+        background: #f3e5f5;
+    }
+
+    .smart-select-wrapper {
+        position: relative;
+    }
+
+    .smart-select-wrapper select,
+    .smart-select-wrapper input {
+        width: 100%;
+        padding: 12px 16px;
+        border: 2px solid #e0e0e0;
+        border-radius: 12px;
+        font-size: 0.95rem;
+        background: #fafafa;
+        transition: all 0.3s;
+        font-family: inherit;
+        appearance: none;
+        -webkit-appearance: none;
+    }
+
+    .smart-select-wrapper select:focus,
+    .smart-select-wrapper input:focus {
+        border-color: #FF9F45;
+        background: white;
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(255, 159, 69, 0.15);
+    }
+
+    .form-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+        margin-bottom: 16px;
+    }
+
+    .form-group {
+        margin-bottom: 16px;
+    }
+
+    .form-group label {
+        display: block;
+        font-weight: 600;
+        color: #374151;
+        margin-bottom: 6px;
+        font-size: 0.9rem;
+    }
+
+    .form-group .hint {
+        font-size: 0.78rem;
+        color: #9e9e9e;
+        margin-top: 4px;
+    }
+
+    .clinic-dropdown {
+        max-height: 250px;
+        overflow-y: auto;
+        border-radius: 12px;
+    }
+
+    .clinic-option {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 16px;
+        border: 2px solid #e0e0e0;
+        border-radius: 12px;
+        margin-bottom: 8px;
+        cursor: pointer;
+        transition: all 0.3s;
+        background: white;
+    }
+
+    .clinic-option:hover {
+        border-color: #FF9F45;
+        background: #FFF8F0;
+        transform: translateX(4px);
+    }
+
+    .clinic-option.selected {
+        border-color: #FF9F45;
+        background: #FFF8F0;
+        box-shadow: 0 2px 8px rgba(255, 159, 69, 0.2);
+    }
+
+    .clinic-option .clinic-info h5 {
+        margin: 0 0 2px;
+        font-weight: 700;
+        color: #1a1a2e;
+    }
+
+    .clinic-option .clinic-info span {
+        font-size: 0.8rem;
+        color: #757575;
+    }
+
+    .clinic-option .clinic-meta {
+        text-align: right;
+    }
+
+    .clinic-option .clinic-meta .distance {
+        font-weight: 700;
+        color: #FF9F45;
+        font-size: 0.9rem;
+    }
+
+    .clinic-option .clinic-meta .rating {
+        font-size: 0.8rem;
+        color: #f59e0b;
+    }
+
+    .vet-dropdown {
+        display: none;
+    }
+
+    .vet-dropdown.show {
+        display: block;
+        animation: fadeInUp 0.3s ease;
+    }
+
+    .vet-option {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 16px;
+        border: 2px solid #e0e0e0;
+        border-radius: 12px;
+        margin-bottom: 8px;
+        cursor: pointer;
+        transition: all 0.3s;
+        background: white;
+    }
+
+    .vet-option:hover {
+        border-color: #2196F3;
+        background: #E3F2FD;
+    }
+
+    .vet-option.selected {
+        border-color: #2196F3;
+        background: #E3F2FD;
+    }
+
+    .vet-option .vet-avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #42a5f5, #1976d2);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: 700;
+    }
+
+    .vet-option .vet-info h5 {
+        margin: 0;
+        font-weight: 600;
+    }
+
+    .vet-option .vet-info span {
+        font-size: 0.78rem;
+        color: #757575;
+    }
+
+    .vaccine-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: linear-gradient(135deg, #e8f5e9, #c8e6c9);
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 0.78rem;
+        color: #2e7d32;
+        font-weight: 600;
+        margin: 2px;
+    }
+
+    .submit-btn {
+        width: 100%;
+        padding: 16px;
+        background: linear-gradient(135deg, #FF9F45, #FF6B35);
+        color: white;
+        border: none;
+        border-radius: 14px;
+        font-size: 1.1rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.3s;
+        font-family: 'Outfit', sans-serif;
+        box-shadow: 0 4px 15px rgba(255, 107, 53, 0.3);
+    }
+
+    .submit-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(255, 107, 53, 0.4);
+    }
+
+    .loading-spinner {
+        display: inline-block;
+        width: 18px;
+        height: 18px;
+        border: 2px solid #FF9F45;
+        border-top-color: transparent;
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+
+    @media (max-width: 768px) {
+        .form-row {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="smart-form-layout">
+    <div class="smart-header">
+        <h1>💉 Smart Vaccination</h1>
+        <p>AI-powered vaccination with location-based vet detection</p>
+    </div>
+
+    <!-- Location Bar -->
+    <div class="location-bar detecting" id="location-bar">
+        <div class="loc-icon">📍</div>
+        <div class="loc-info">
+            <h4 id="loc-title">Detecting your location...</h4>
+            <p id="loc-detail">Please allow location access for nearby vet clinics</p>
+        </div>
+    </div>
+
+    <!-- AI Recommendation Banner -->
+    <div class="ai-banner" id="ai-banner" style="display:none;">
+        <div class="ai-icon">🧠</div>
+        <div class="ai-text">
+            <h4>AI Recommendation</h4>
+            <p id="ai-recommendation-text">Select a dog to see AI recommendations</p>
+        </div>
+    </div>
+
+    <div class="form-card">
+        <form method="post" id="smart-vacc-form">
+            {% csrf_token %}
+            {{ form.vet_clinic_name }}
+            {{ form.veterinarian_name }}
+
+            <!-- Dog Selection Section -->
+            <div class="form-section">
+                <div class="form-section-title">
+                    <span class="section-icon orange">🐶</span> Select Dog
+                </div>
+                <div class="form-group">
+                    <label for="smart-dog-select">Dog Name</label>
+                    <div class="smart-select-wrapper">
+                        <select name="dog" id="smart-dog-select" class="form-input" required>
+                            <option value="">-- Select your dog --</option>
+                            {% for dog in dogs %}
+                            <option value="{{ dog.id }}" data-age="{{ dog.age }}" data-breed="{{ dog.breed }}">
+                                {{ dog.name }} ({{ dog.get_breed_display }} - {{ dog.age }} yrs)
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="hint" id="dog-info-hint"></div>
+                </div>
+            </div>
+
+            <!-- Veterinary Clinic Section -->
+            <div class="form-section">
+                <div class="form-section-title">
+                    <span class="section-icon blue">🏥</span> Veterinary Clinic
+                </div>
+                <div class="form-group">
+                    <label>Select Veterinary Clinic</label>
+                    <div class="clinic-dropdown" id="clinic-dropdown">
+                        <div style="text-align:center; padding: 20px; color: #999;">
+                            <div class="loading-spinner"></div>
+                            <p style="margin-top: 8px;">Detecting nearby clinics...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Veterinarian Section -->
+            <div class="form-section">
+                <div class="form-section-title">
+                    <span class="section-icon green">👨‍⚕️</span> Veterinarian
+                </div>
+                <div class="vet-dropdown" id="vet-dropdown">
+                    <div style="color: #999; font-size: 0.9rem;">Select a clinic first to see available veterinarians
+                    </div>
+                </div>
+            </div>
+
+            <!-- Vaccine Section -->
+            <div class="form-section">
+                <div class="form-section-title">
+                    <span class="section-icon purple">💉</span> Vaccine Information
+                </div>
+                <div class="form-group">
+                    <label for="smart-vaccine-select">Vaccine Name</label>
+                    <div class="smart-select-wrapper">
+                        <select name="vaccine_name" id="smart-vaccine-select" class="form-input" required>
+                            <option value="">Select a dog first to see suggestions...</option>
+                        </select>
+                    </div>
+                    <div id="vaccine-badges" style="margin-top: 8px;"></div>
+                </div>
+                <div class="form-group">
+                    <label for="id_notes">Notes</label>
+                    <div class="smart-select-wrapper">
+                        <textarea name="notes" id="id_notes" rows="2" class="form-input"
+                            placeholder="Additional notes..."></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Booking Slot Section -->
+            <div class="form-section">
+                <div class="form-section-title">
+                    <span class="section-icon green">📅</span> Book Your Slot
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="id_booking_date">Booking Date</label>
+                        <div class="smart-select-wrapper">
+                            <input type="date" name="booking_date" id="id_booking_date" required>
+                        </div>
+                        <div class="hint">Select a future date for the vaccination</div>
+                    </div>
+                    <div class="form-group">
+                        <label for="id_time_slot">Time Slot</label>
+                        <div class="smart-select-wrapper">
+                            <select name="time_slot" id="id_time_slot" class="form-input" required>
+                                <option value="">-- Select Time Slot --</option>
+                                <option value="09:00">🕘 9:00 AM</option>
+                                <option value="09:30">🕘 9:30 AM</option>
+                                <option value="10:00">🕙 10:00 AM</option>
+                                <option value="10:30">🕙 10:30 AM</option>
+                                <option value="11:00">🕚 11:00 AM</option>
+                                <option value="11:30">🕚 11:30 AM</option>
+                                <option value="12:00">🕛 12:00 PM</option>
+                                <option value="14:00">🕑 2:00 PM</option>
+                                <option value="14:30">🕑 2:30 PM</option>
+                                <option value="15:00">🕒 3:00 PM</option>
+                                <option value="15:30">🕒 3:30 PM</option>
+                                <option value="16:00">🕓 4:00 PM</option>
+                                <option value="16:30">🕓 4:30 PM</option>
+                                <option value="17:00">🕔 5:00 PM</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div id="booking-summary"
+                    style="display:none; background: linear-gradient(135deg, #e8f5e9, #c8e6c9); border-radius: 12px; padding: 14px 20px; margin-top: 8px; border: 1px solid #a5d6a7;">
+                    <span style="font-weight: 700; color: #2e7d32;">📋 Booking Summary:</span>
+                    <span id="booking-summary-text" style="color: #1b5e20; font-weight: 500;"></span>
+                </div>
+            </div>
+
+            <button type="submit" class="submit-btn">📅 Book Vaccination Slot</button>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const clinicDropdown = document.getElementById('clinic-dropdown');
+        const vetDropdown = document.getElementById('vet-dropdown');
+        const dogSelect = document.getElementById('smart-dog-select');
+        const vaccineSelect = document.getElementById('smart-vaccine-select');
+        const locTitle = document.getElementById('loc-title');
+        const locDetail = document.getElementById('loc-detail');
+        const locationBar = document.getElementById('location-bar');
+        const aiBanner = document.getElementById('ai-banner');
+        const aiText = document.getElementById('ai-recommendation-text');
+        const hiddenClinic = document.getElementById('id_vet_clinic_name');
+        const hiddenVet = document.getElementById('id_veterinarian_name');
+
+        // Set today's date as min for booking
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('id_booking_date').setAttribute('min', today);
+
+        let userLat = parseFloat('{{ user_lat|default:"0" }}');
+        let userLon = parseFloat('{{ user_lon|default:"0" }}');
+        let nearbyVets = [];
+
+        // ── Booking Summary ──
+        const bookingDate = document.getElementById('id_booking_date');
+        const timeSlot = document.getElementById('id_time_slot');
+        const bookingSummary = document.getElementById('booking-summary');
+        const bookingSummaryText = document.getElementById('booking-summary-text');
+
+        function updateBookingSummary() {
+            if (bookingDate.value && timeSlot.value) {
+                const dateObj = new Date(bookingDate.value + 'T00:00:00');
+                const opts = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+                const dateStr = dateObj.toLocaleDateString('en-US', opts);
+                const slotText = timeSlot.options[timeSlot.selectedIndex].text;
+                bookingSummary.style.display = 'block';
+                bookingSummaryText.textContent = ` ${dateStr} at ${slotText}`;
+            } else {
+                bookingSummary.style.display = 'none';
+            }
+        }
+        bookingDate.addEventListener('change', updateBookingSummary);
+        timeSlot.addEventListener('change', updateBookingSummary);
+
+        // ── Geolocation ──
+        function detectLocation() {
+            if ('geolocation' in navigator) {
+                navigator.geolocation.getCurrentPosition(function (pos) {
+                    userLat = pos.coords.latitude;
+                    userLon = pos.coords.longitude;
+                    reverseGeocode(userLat, userLon);
+                    fetchNearbyClinics(userLat, userLon);
+                }, function (err) {
+                    if (userLat !== 0 && userLon !== 0) {
+                        reverseGeocode(userLat, userLon);
+                        fetchNearbyClinics(userLat, userLon);
+                    } else {
+                        locationBar.classList.remove('detecting');
+                        locTitle.textContent = '📍 Location not available';
+                        locDetail.textContent = 'Allow location access or update your profile.';
+                        clinicDropdown.innerHTML = '<p style="color:#999;padding:16px;">Enable location to find nearby clinics.</p>';
+                    }
+                });
+            }
+        }
+
+        function reverseGeocode(lat, lon) {
+            fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`)
+                .then(r => r.json())
+                .then(data => {
+                    const addr = data.address || {};
+                    const city = addr.city || addr.town || addr.village || addr.county || 'Unknown';
+                    const area = addr.suburb || addr.neighbourhood || addr.road || '';
+                    locationBar.classList.remove('detecting');
+                    locTitle.textContent = `📍 ${city}${area ? ', ' + area : ''}`;
+                    locDetail.textContent = `Lat: ${lat.toFixed(4)}, Lon: ${lon.toFixed(4)}`;
+                })
+                .catch(() => {
+                    locationBar.classList.remove('detecting');
+                    locTitle.textContent = `📍 Location detected`;
+                    locDetail.textContent = `Lat: ${lat.toFixed(4)}, Lon: ${lon.toFixed(4)}`;
+                });
+        }
+
+        // ── Fetch Nearby Clinics ──
+        function fetchNearbyClinics(lat, lon) {
+            const query = `[out:json];node(around:25000,${lat},${lon})[amenity=veterinary];out;`;
+            const servers = [
+                `https://overpass-api.de/api/interpreter?data=${encodeURIComponent(query)}`,
+                `https://overpass.kumi.systems/api/interpreter?data=${encodeURIComponent(query)}`
+            ];
+
+            function tryFetch(attempt) {
+                const url = servers[attempt % servers.length];
+                const ctrl = new AbortController();
+                const timeout = setTimeout(() => ctrl.abort(), 15000);
+
+                fetch(url, { signal: ctrl.signal })
+                    .then(r => r.json())
+                    .then(data => {
+                        clearTimeout(timeout);
+                        if (data.elements && data.elements.length > 0) {
+                            renderClinics(data.elements, lat, lon);
+                        } else {
+                            renderSimulatedClinics(lat, lon);
+                        }
+                    })
+                    .catch(() => {
+                        clearTimeout(timeout);
+                        if (attempt < 2) tryFetch(attempt + 1);
+                        else renderSimulatedClinics(lat, lon);
+                    });
+            }
+            tryFetch(0);
+        }
+
+        function calcDistance(lat1, lon1, lat2, lon2) {
+            const R = 6371;
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+            return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        }
+
+        function renderClinics(elements, lat, lon) {
+            nearbyVets = elements.map(e => ({
+                name: e.tags.name || 'Veterinary Clinic',
+                lat: e.lat, lon: e.lon,
+                distance: calcDistance(lat, lon, e.lat, e.lon).toFixed(1),
+                rating: (Math.random() * (5.0 - 3.8) + 3.8).toFixed(1),
+                phone: e.tags.phone || 'N/A'
+            })).sort((a, b) => a.distance - b.distance).slice(0, 10);
+
+            renderClinicOptions();
+        }
+
+        function renderSimulatedClinics(lat, lon) {
+            const names = ['Happy Paws Veterinary Clinic', 'Pet Care Animal Hospital', 'PawLife Veterinary Center', 'City Pet Hospital', 'Furry Friends Vet Clinic'];
+            nearbyVets = names.map((name, i) => ({
+                name, lat: lat + (Math.random() - 0.5) * 0.02, lon: lon + (Math.random() - 0.5) * 0.02,
+                distance: (1.2 + i * 1.3).toFixed(1),
+                rating: (4.0 + Math.random() * 0.9).toFixed(1),
+                phone: 'N/A'
+            }));
+            renderClinicOptions();
+        }
+
+        function renderClinicOptions() {
+            let html = '';
+            nearbyVets.forEach((vet, i) => {
+                html += `
+            <div class="clinic-option" data-index="${i}" onclick="selectClinic(${i})">
+                <div class="clinic-info">
+                    <h5>🏥 ${vet.name}</h5>
+                    <span>📞 ${vet.phone}</span>
+                </div>
+                <div class="clinic-meta">
+                    <div class="distance">${vet.distance} km</div>
+                    <div class="rating">⭐ ${vet.rating}</div>
+                </div>
+            </div>`;
+            });
+            clinicDropdown.innerHTML = html || '<p style="color:#999;padding:16px;">No clinics found nearby.</p>';
+        }
+
+        // ── Select Clinic → Load Vets ──
+        window.selectClinic = function (index) {
+            document.querySelectorAll('.clinic-option').forEach(el => el.classList.remove('selected'));
+            document.querySelector(`.clinic-option[data-index="${index}"]`).classList.add('selected');
+
+            const clinic = nearbyVets[index];
+            hiddenClinic.value = clinic.name;
+
+            // Fetch simulated vets
+            fetch(`{% url 'simulated_vets_api' %}?clinic_name=${encodeURIComponent(clinic.name)}`)
+                .then(r => r.json())
+                .then(data => {
+                    vetDropdown.classList.add('show');
+                    let html = '';
+                    data.vets.forEach((vet, i) => {
+                        const initials = vet.name.replace('Dr. ', '').split(' ').map(n => n[0]).join('');
+                        html += `
+                    <div class="vet-option" onclick="selectVet(this, '${vet.name}')">
+                        <div class="vet-avatar">${initials}</div>
+                        <div class="vet-info">
+                            <h5>${vet.name}</h5>
+                            <span>${vet.specialization} · ${vet.experience} yrs exp · ⭐ ${vet.rating}</span>
+                        </div>
+                    </div>`;
+                    });
+                    vetDropdown.innerHTML = html;
+                });
+        };
+
+        window.selectVet = function (el, name) {
+            document.querySelectorAll('.vet-option').forEach(v => v.classList.remove('selected'));
+            el.classList.add('selected');
+            hiddenVet.value = name;
+        };
+
+        // ── Dog Selection → Vaccine Suggestions ──
+        dogSelect.addEventListener('change', function () {
+            const dogId = this.value;
+            if (!dogId) return;
+
+            // Fetch vaccine suggestions
+            fetch(`{% url 'vaccine_suggestions_api' %}?dog_id=${dogId}`)
+                .then(r => r.json())
+                .then(data => {
+                    vaccineSelect.innerHTML = '<option value="">-- Select recommended vaccine --</option>';
+                    data.vaccines.forEach(v => {
+                        const opt = document.createElement('option');
+                        opt.value = v.name;
+                        opt.textContent = v.name;
+                        vaccineSelect.appendChild(opt);
+                    });
+
+                    // Show vaccine badges
+                    const badges = document.getElementById('vaccine-badges');
+                    badges.innerHTML = data.vaccines.map(v =>
+                        `<span class="vaccine-badge">💉 ${v.name}</span>`
+                    ).join('');
+
+                    // Dog info hint
+                    document.getElementById('dog-info-hint').textContent =
+                        `${data.dog_name} · ${data.dog_breed} · ${data.dog_age} yrs · ${data.age_bracket}`;
+                });
+
+            // Fetch AI recommendations
+            fetch(`{% url 'ai_recommendations_api' %}?dog_id=${dogId}`)
+                .then(r => r.json())
+                .then(data => {
+                    if (data.recommendations && data.recommendations.length > 0) {
+                        aiBanner.style.display = 'flex';
+                        const rec = data.recommendations[0];
+                        aiText.textContent = rec.message;
+                    }
+                });
+        });
+
+        // Start location detection
+        detectLocation();
+    });
+</script>
+{% endblock %}

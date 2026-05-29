@@ -1,0 +1,446 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Vaccination Timeline{% endblock %}
+
+{% block extra_css %}
+<style>
+    .timeline-layout {
+        max-width: 960px;
+        margin: 0 auto;
+        padding: 20px;
+    }
+
+    .timeline-header {
+        background: linear-gradient(135deg, #7C4DFF 0%, #536DFE 100%);
+        border-radius: 20px;
+        padding: 35px;
+        color: white;
+        text-align: center;
+        margin-bottom: 30px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .timeline-header h1 {
+        font-family: 'Outfit', sans-serif;
+        font-size: 2rem;
+        font-weight: 800;
+    }
+
+    .timeline-header p {
+        opacity: 0.9;
+    }
+
+    /* Stats row */
+    .stats-row {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+        margin-bottom: 30px;
+    }
+
+    .stat-box {
+        border-radius: 16px;
+        padding: 20px;
+        text-align: center;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .stat-box .stat-num {
+        font-size: 2.5rem;
+        font-weight: 800;
+        font-family: 'Outfit', sans-serif;
+    }
+
+    .stat-box .stat-label {
+        font-size: 0.85rem;
+        font-weight: 600;
+        margin-top: 4px;
+    }
+
+    .stat-box.green {
+        background: linear-gradient(135deg, #e8f5e9, #c8e6c9);
+        color: #2e7d32;
+    }
+
+    .stat-box.yellow {
+        background: linear-gradient(135deg, #fff8e1, #ffecb3);
+        color: #f57f17;
+    }
+
+    .stat-box.red {
+        background: linear-gradient(135deg, #fce4ec, #f8bbd0);
+        color: #c62828;
+    }
+
+    /* Alerts */
+    .alert-section {
+        margin-bottom: 24px;
+    }
+
+    .alert-card {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 14px 20px;
+        border-radius: 12px;
+        margin-bottom: 8px;
+        font-weight: 500;
+        animation: slideIn 0.5s ease;
+    }
+
+    .alert-card.upcoming {
+        background: #FFF8E1;
+        border-left: 4px solid #FFC107;
+        color: #795548;
+    }
+
+    .alert-card.overdue {
+        background: #FCE4EC;
+        border-left: 4px solid #E53935;
+        color: #B71C1C;
+    }
+
+    @keyframes slideIn {
+        from {
+            opacity: 0;
+            transform: translateX(-20px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    }
+
+    /* AI Recommendations */
+    .ai-section {
+        margin-bottom: 30px;
+    }
+
+    .ai-card {
+        background: linear-gradient(135deg, #EDE7F6, #E8EAF6);
+        border-radius: 14px;
+        padding: 16px 20px;
+        margin-bottom: 10px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        border: 1px solid #D1C4E9;
+    }
+
+    .ai-card .urgency-badge {
+        padding: 3px 10px;
+        border-radius: 20px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+    }
+
+    .urgency-badge.critical {
+        background: #E53935;
+        color: white;
+    }
+
+    .urgency-badge.high {
+        background: #FF9800;
+        color: white;
+    }
+
+    .urgency-badge.medium {
+        background: #2196F3;
+        color: white;
+    }
+
+    .urgency-badge.low {
+        background: #4CAF50;
+        color: white;
+    }
+
+    /* Chart section */
+    .chart-section {
+        background: white;
+        border-radius: 20px;
+        padding: 24px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+        margin-bottom: 30px;
+    }
+
+    .chart-section h3 {
+        font-family: 'Outfit', sans-serif;
+        font-weight: 700;
+        margin-bottom: 16px;
+    }
+
+    /* Timeline */
+    .vacc-timeline {
+        position: relative;
+        padding-left: 40px;
+    }
+
+    .vacc-timeline::before {
+        content: '';
+        position: absolute;
+        left: 16px;
+        top: 0;
+        bottom: 0;
+        width: 3px;
+        background: linear-gradient(to bottom, #4CAF50, #FFC107, #E53935);
+        border-radius: 3px;
+    }
+
+    .tl-item {
+        position: relative;
+        margin-bottom: 20px;
+        animation: fadeInUp 0.5s ease;
+    }
+
+    .tl-item::before {
+        content: '';
+        position: absolute;
+        left: -28px;
+        top: 8px;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        border: 3px solid white;
+        box-shadow: 0 0 0 2px currentColor;
+    }
+
+    .tl-item.completed::before {
+        background: #4CAF50;
+        color: #4CAF50;
+    }
+
+    .tl-item.upcoming::before {
+        background: #FFC107;
+        color: #FFC107;
+    }
+
+    .tl-item.overdue::before {
+        background: #E53935;
+        color: #E53935;
+    }
+
+    .tl-card {
+        background: white;
+        border-radius: 14px;
+        padding: 18px 22px;
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+        border: 1px solid #f0f0f0;
+        transition: transform 0.2s;
+    }
+
+    .tl-card:hover {
+        transform: translateX(4px);
+    }
+
+    .tl-card h4 {
+        margin: 0 0 6px;
+        font-weight: 700;
+        color: #1a1a2e;
+    }
+
+    .tl-card .tl-meta {
+        font-size: 0.82rem;
+        color: #757575;
+    }
+
+    .tl-card .tl-status {
+        display: inline-block;
+        padding: 3px 10px;
+        border-radius: 20px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        margin-top: 8px;
+    }
+
+    .tl-status.completed {
+        background: #E8F5E9;
+        color: #2E7D32;
+    }
+
+    .tl-status.upcoming {
+        background: #FFF8E1;
+        color: #F57F17;
+    }
+
+    .tl-status.overdue {
+        background: #FCE4EC;
+        color: #C62828;
+    }
+
+    .tl-actions {
+        display: flex;
+        gap: 8px;
+        margin-top: 10px;
+    }
+
+    .tl-actions a {
+        padding: 4px 12px;
+        border-radius: 8px;
+        font-size: 0.78rem;
+        font-weight: 600;
+        text-decoration: none;
+        transition: all 0.2s;
+    }
+
+    .tl-actions .cert-btn {
+        background: #E3F2FD;
+        color: #1565C0;
+    }
+
+    .tl-actions .cert-btn:hover {
+        background: #BBDEFB;
+    }
+
+    .tl-actions .edit-btn {
+        background: #FFF3E0;
+        color: #E65100;
+    }
+
+    .tl-actions .edit-btn:hover {
+        background: #FFE0B2;
+    }
+
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(15px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @media (max-width: 768px) {
+        .stats-row {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="timeline-layout">
+    <div class="timeline-header">
+        <h1>📊 Vaccination Timeline</h1>
+        <p>Track your dog's vaccination journey at a glance</p>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-row">
+        <div class="stat-box green">
+            <div class="stat-num">{{ completed.count }}</div>
+            <div class="stat-label">🟢 Completed</div>
+        </div>
+        <div class="stat-box yellow">
+            <div class="stat-num">{{ upcoming.count }}</div>
+            <div class="stat-label">🟡 Upcoming</div>
+        </div>
+        <div class="stat-box red">
+            <div class="stat-num">{{ overdue.count }}</div>
+            <div class="stat-label">🔴 Overdue</div>
+        </div>
+    </div>
+
+    <!-- Alerts -->
+    {% if alerts %}
+    <div class="alert-section">
+        <h3 style="font-family: Outfit, sans-serif; font-weight: 700; margin-bottom: 12px;">🔔 Smart Notifications</h3>
+        {% for alert in alerts %}
+        <div class="alert-card {{ alert.type }}">
+            <span>{{ alert.icon }}</span>
+            <span>{{ alert.message }}</span>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- AI Recommendations -->
+    {% if recommendations %}
+    <div class="ai-section">
+        <h3 style="font-family: Outfit, sans-serif; font-weight: 700; margin-bottom: 12px;">🧠 AI Recommendations</h3>
+        {% for rec in recommendations %}
+        <div class="ai-card">
+            <span style="font-size: 1.5rem;">🧠</span>
+            <div style="flex:1;">
+                <strong>{{ rec.vaccine }}</strong>
+                <div style="font-size: 0.82rem; color: #555; margin-top: 2px;">{{ rec.message }}</div>
+            </div>
+            <span class="urgency-badge {{ rec.urgency }}">{{ rec.urgency }}</span>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Chart -->
+    <div class="chart-section">
+        <h3>💉 Vaccination Status Breakdown</h3>
+        <div style="max-width: 350px; margin: 0 auto;">
+            <canvas id="timelineChart" height="250"></canvas>
+        </div>
+    </div>
+
+    <!-- Timeline -->
+    <h3 style="font-family: Outfit, sans-serif; font-weight: 700; margin-bottom: 20px;">📅 Vaccination History</h3>
+    {% if vaccinations %}
+    <div class="vacc-timeline">
+        {% for v in vaccinations %}
+        <div class="tl-item {{ v.status }}">
+            <div class="tl-card">
+                <h4>💉 {{ v.vaccine_name }}</h4>
+                <div class="tl-meta">
+                    🐶 {{ v.dog.name }} &bull; 📅 {{ v.date_given|date:"M d, Y" }}
+                    {% if v.next_due_date %} &bull; Next: {{ v.next_due_date|date:"M d, Y" }}{% endif %}
+                    {% if v.vet_clinic %} &bull; 🏥 {{ v.vet_clinic }}{% endif %}
+                    {% if v.vet_name %} &bull; 👨‍⚕️ {{ v.vet_name }}{% endif %}
+                </div>
+                <span class="tl-status {{ v.status }}">
+                    {% if v.status == 'completed' %}🟢{% elif v.status == 'upcoming' %}🟡{% else %}🔴{% endif %}
+                    {{ v.get_status_display }}
+                </span>
+                <div class="tl-actions">
+                    {% if v.status == 'completed' and v.certificate_id %}
+                    <a href="{% url 'vaccination_certificate' v.pk %}" class="cert-btn">📄 Certificate</a>
+                    <a href="{% url 'download_certificate' v.pk %}" class="cert-btn">⬇️ Download PDF</a>
+                    {% endif %}
+                    <a href="{% url 'vaccination_edit' v.pk %}" class="edit-btn">✏️ Edit</a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div style="text-align: center; padding: 40px; color: #999;">
+        <div style="font-size: 3rem; margin-bottom: 12px;">💉</div>
+        <h3>No vaccination records yet</h3>
+        <p>Start tracking your dog's vaccinations</p>
+        <a href="{% url 'smart_vaccination_create' %}" class="btn btn-primary" style="margin-top: 12px;">Add First
+            Vaccination</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+    var vData = {{ vacc_chart| safe }};
+    new Chart(document.getElementById('timelineChart'), {
+        type: 'doughnut',
+        data: {
+            labels: ['🟢 Completed', '🟡 Upcoming', '🔴 Overdue'],
+            datasets: [{
+                data: [vData.completed, vData.upcoming, vData.overdue],
+                backgroundColor: ['#4CAF50', '#FFC107', '#E53935'], borderWidth: 0, spacing: 3
+            }]
+        },
+        options: { responsive: true, cutout: '60%', plugins: { legend: { position: 'bottom' } } }
+    });
+</script>
+{% endblock %}

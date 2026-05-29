@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+{% block title %}AI Diet Planner{% endblock %}
+{% block content %}
+<div class='page-header'><h1>&#x1F356; AI Dog Diet Planner</h1><p>Personalized nutrition plans powered by AI</p></div>
+<div class='page-content'>
+<div class='container' style='max-width: 900px;'>
+<div class='card' style='margin-bottom: 30px;'>
+<form method='post'>
+{% csrf_token %}
+<div class='form-group'>
+<label>Select Your Dog</label>
+<select name='dog_id' class='form-input' required>
+<option value=''>Choose a dog...</option>
+{% for dog in dogs %}
+<option value='{{ dog.pk }}' {% if selected_dog and selected_dog.pk == dog.pk %}selected{% endif %}>{{ dog.name }} ({{ dog.get_breed_display }}, {{ dog.weight }}kg)</option>
+{% endfor %}
+</select>
+</div>
+<button type='submit' class='btn btn-primary' style='width: 100%;'>&#x1F356; Generate Diet Plan</button>
+</form>
+<div class='model-badge' style='margin-top: 12px;'>FetchCare NutriPlan v2.0</div>
+</div>
+
+{% if result %}
+<div class='ai-result-card'>
+<div class='ai-result-header'>
+<div class='ai-icon'>&#x1F356;</div>
+<div>
+<h3>Diet Plan: {{ selected_dog.name }}</h3>
+<span style='color: #757575;'>{{ selected_dog.get_breed_display }} - {{ selected_dog.weight }} kg - {{ selected_dog.get_activity_level_display }} activity</span>
+</div>
+</div>
+
+<div style='text-align: center; margin: 24px 0;'>
+<div style='font-family: Outfit, sans-serif; font-size: 3rem; font-weight: 800; color: #FF9F45;'>{{ result.daily_calories }}</div>
+<div style='color: #757575; font-weight: 500;'>Daily Calories</div>
+</div>
+
+<div class='macro-grid'>
+<div class='macro-item'><div class='macro-value'>{{ result.macros.protein.grams }}g</div><div class='macro-label'>Protein ({{ result.macros.protein.percentage }}%)</div></div>
+<div class='macro-item'><div class='macro-value'>{{ result.macros.fat.grams }}g</div><div class='macro-label'>Fat ({{ result.macros.fat.percentage }}%)</div></div>
+<div class='macro-item'><div class='macro-value'>{{ result.macros.carbs.grams }}g</div><div class='macro-label'>Carbs ({{ result.macros.carbs.percentage }}%)</div></div>
+<div class='macro-item'><div class='macro-value'>{{ result.water_ml }}ml</div><div class='macro-label'>Water Daily</div></div>
+</div>
+
+<h4 style='font-family: Outfit, sans-serif; font-weight: 700; margin: 24px 0 12px;'>Meal Schedule ({{ result.meals_per_day }} meals/day)</h4>
+<div class='meal-schedule'>
+{% for meal in result.meal_schedule %}
+<div class='meal-card'>
+<div class='meal-time'>{{ meal.time }}</div>
+<div><strong>{{ meal.meal }}</strong> - {{ meal.calories }} cal<br><span style='font-size: 0.85rem; color: #757575;'>{{ meal.description }}</span></div>
+</div>
+{% endfor %}
+</div>
+
+<h4 style='font-family: Outfit, sans-serif; font-weight: 700; margin: 24px 0 12px;'>Recommended Foods</h4>
+<div class='food-grid'>
+{% for food in result.recommended_foods %}
+<div class='food-card'>
+<div class='food-icon'>{{ food.icon }}</div>
+<h4>{{ food.name }}</h4>
+<p>{{ food.benefit }}</p>
+</div>
+{% endfor %}
+</div>
+
+<h4 style='font-family: Outfit, sans-serif; font-weight: 700; margin: 24px 0 12px;'>Foods to Avoid</h4>
+<div class='food-grid'>
+{% for food in result.avoid_foods %}
+<div class='food-card avoid-card'>
+<div class='food-icon'>{{ food.icon }}</div>
+<h4>{{ food.name }}</h4>
+<p>{{ food.reason }}</p>
+</div>
+{% endfor %}
+</div>
+
+{% if result.supplements %}
+<h4 style='font-family: Outfit, sans-serif; font-weight: 700; margin: 24px 0 12px;'>Recommended Supplements</h4>
+{% for sup in result.supplements %}
+<div class='notification-card' style='border-left-color: #4CAF50;'>
+<span class='notification-icon'>&#x1F48A;</span>
+<div class='notification-content'><h4>{{ sup.name }}</h4><p>{{ sup.benefit }}</p></div>
+</div>
+{% endfor %}
+{% endif %}
+</div>
+{% endif %}
+</div>
+</div>
+{% endblock %}

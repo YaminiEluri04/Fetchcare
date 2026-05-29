@@ -1,0 +1,212 @@
+{% extends 'base.html' %}
+{% block title %}Vaccinations{% endblock %}
+
+{% block extra_css %}
+<style>
+    .vacc-header-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 24px;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .vacc-actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .vacc-actions a {
+        padding: 10px 18px;
+        border-radius: 12px;
+        font-weight: 700;
+        text-decoration: none;
+        font-size: 0.85rem;
+        transition: all 0.3s;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .vacc-actions .action-smart {
+        background: linear-gradient(135deg, #FF9F45, #FF6B35);
+        color: white;
+        box-shadow: 0 3px 10px rgba(255, 107, 53, 0.25);
+    }
+
+    .vacc-actions .action-smart:hover {
+        transform: translateY(-2px);
+    }
+
+    .vacc-actions .action-timeline {
+        background: linear-gradient(135deg, #7C4DFF, #536DFE);
+        color: white;
+    }
+
+    .vacc-actions .action-vet {
+        background: linear-gradient(135deg, #00BCD4, #00838F);
+        color: white;
+    }
+
+    .vacc-actions .action-basic {
+        background: #f0f0f0;
+        color: #555;
+    }
+
+    .alert-banner {
+        padding: 12px 20px;
+        border-radius: 12px;
+        margin-bottom: 12px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 500;
+        animation: slideIn 0.5s ease;
+    }
+
+    .alert-banner.warning {
+        background: #FFF8E1;
+        border-left: 4px solid #FFC107;
+        color: #795548;
+    }
+
+    .alert-banner.danger {
+        background: #FCE4EC;
+        border-left: 4px solid #E53935;
+        color: #B71C1C;
+    }
+
+    @keyframes slideIn {
+        from {
+            opacity: 0;
+            transform: translateX(-20px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    }
+
+    .ai-rec-bar {
+        background: linear-gradient(135deg, #EDE7F6, #E8EAF6);
+        border-radius: 14px;
+        padding: 14px 20px;
+        margin-bottom: 16px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        border: 1px solid #D1C4E9;
+    }
+
+    .ai-rec-bar .ai-icon {
+        font-size: 1.3rem;
+    }
+
+    .ai-rec-bar .ai-msg {
+        font-size: 0.88rem;
+        color: #4A148C;
+        font-weight: 500;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>💉 Vaccination Tracker</h1>
+    <p>Keep your dog's vaccinations up to date</p>
+</div>
+<div class="page-content">
+    <div class="container">
+        <!-- Action Bar -->
+        <div class="vacc-header-bar">
+            <div style="display: flex; gap: 12px;">
+                <span class="status-badge status-completed" style="padding: 8px 16px; font-size: 0.9rem;">
+                    ✅ Completed: <strong>{{ completed.count }}</strong>
+                </span>
+                <span class="status-badge status-upcoming" style="padding: 8px 16px; font-size: 0.9rem;">
+                    📅 Upcoming: <strong>{{ upcoming.count }}</strong>
+                </span>
+                <span class="status-badge status-overdue" style="padding: 8px 16px; font-size: 0.9rem;">
+                    ⚠️ Overdue: <strong>{{ overdue.count }}</strong>
+                </span>
+            </div>
+            <div class="vacc-actions">
+                <a href="{% url 'smart_vaccination_create' %}" class="action-smart">🧠 Smart Add</a>
+                <a href="{% url 'vaccination_timeline' %}" class="action-timeline">📊 Timeline</a>
+                <a href="{% url 'vet_appointment_book' %}" class="action-vet">🏥 Book Vet</a>
+                <a href="{% url 'vet_appointment_list' %}" class="action-vet">📋 Appointments</a>
+                <a href="{% url 'vaccination_create' %}" class="action-basic">💉 Basic Add</a>
+            </div>
+        </div>
+
+        <!-- Smart Alerts -->
+        {% for alert in alerts %}
+        <div class="alert-banner {{ alert.type }}">
+            <span>{{ alert.message }}</span>
+        </div>
+        {% endfor %}
+
+        <!-- AI Recommendations -->
+        {% if recommendations %}
+        {% for rec in recommendations|slice:":3" %}
+        <div class="ai-rec-bar">
+            <span class="ai-icon">🧠</span>
+            <span class="ai-msg">{{ rec.message }}</span>
+        </div>
+        {% endfor %}
+        {% endif %}
+
+        {% if vaccinations %}
+        <div class="timeline">
+            {% for v in vaccinations %}
+            <div class="timeline-item {{ v.status }}">
+                <h4>{{ v.vaccine_name }}</h4>
+                <div class="date">
+                    🐶 {{ v.dog.name }}
+                    {% if v.status == 'upcoming' and v.booking_date %}
+                    &bull; 📅 Booked: {{ v.booking_date|date:"M d, Y" }} at {{ v.get_time_slot_display_value }}
+                    {% else %}
+                    &bull; 📅 Given: {{ v.date_given|date:"M d, Y"|default:"Pending" }}
+                    {% if v.next_due_date %} &bull; Next: {{ v.next_due_date|date:"M d, Y" }}{% endif %}
+                    {% endif %}
+                </div>
+                {% if v.vet_clinic %}<div class="date">🏥 {{ v.vet_clinic }}</div>{% endif %}
+                {% if v.vet_name %}<div class="date">👨‍⚕️ {{ v.vet_name }}</div>{% endif %}
+                <div style="display: flex; gap: 8px; margin-top: 10px; align-items: center; flex-wrap: wrap;">
+                    <span class="status-badge status-{{ v.status }}">{{ v.get_status_display }}</span>
+                    {% if v.status == 'upcoming' %}
+                    <form method="post" action="{% url 'mark_vaccination_complete' v.pk %}" style="display:inline;">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-success btn-sm"
+                            style="padding: 4px 12px; font-size: 0.75rem; background-color: #4CAF50; border: none; color: white; border-radius: 4px; cursor: pointer;">✅
+                            Mark as Completed</button>
+                    </form>
+                    {% endif %}
+                    {% if v.status == 'completed' and v.certificate_id %}
+                    <a href="{% url 'vaccination_certificate' v.pk %}" class="btn btn-primary btn-sm"
+                        style="padding: 4px 12px; font-size: 0.75rem;">📄 Certificate</a>
+                    <a href="{% url 'download_certificate' v.pk %}" class="btn btn-secondary btn-sm"
+                        style="padding: 4px 12px; font-size: 0.75rem;">⬇️ PDF</a>
+                    {% endif %}
+                    <a href="{% url 'vaccination_edit' v.pk %}" class="btn btn-secondary btn-sm"
+                        style="padding: 4px 12px; font-size: 0.75rem;">Edit</a>
+                    <a href="{% url 'vaccination_delete' v.pk %}" class="btn btn-danger btn-sm"
+                        style="padding: 4px 12px; font-size: 0.75rem;">Delete</a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">💉</div>
+            <h3>No vaccination records</h3>
+            <p>Start tracking your dog's vaccinations with our smart system</p>
+            <a href="{% url 'smart_vaccination_create' %}" class="btn btn-primary">🧠 Smart Add Vaccination</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

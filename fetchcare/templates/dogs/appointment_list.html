@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% block title %}Vet Appointments{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1>🏥 Vet Appointments</h1>
+    <p>Manage your veterinary visits</p>
+</div>
+<div class="page-content">
+    <div class="container">
+        <div style="display: flex; justify-content: flex-end; margin-bottom: 20px;">
+            <a href="{% url 'appointment_create' %}" class="btn btn-primary">🏥 Book Appointment</a>
+        </div>
+        {% for a in appointments %}
+        <div class="notification-card appointment" style="margin-bottom: 16px;">
+            <span class="notification-icon">🏥</span>
+            <div class="notification-content" style="flex: 1;">
+                <h4>{{ a.vet_name }} {% if a.vet_clinic %} — {{ a.vet_clinic }}{% endif %}</h4>
+                <p>🐶 {{ a.dog.name }} &bull; 📅 {{ a.appointment_date|date:"M d, Y H:i" }}</p>
+                <p style="font-size: 0.8rem; color: var(--gray-500);">{{ a.reason }}</p>
+            </div>
+            <span
+                class="status-badge status-{% if a.status == 'completed' %}completed{% elif a.status == 'cancelled' %}overdue{% else %}upcoming{% endif %}">{{ a.get_status_display }}</span>
+        </div>
+        {% empty %}
+        <div class="empty-state">
+            <div class="empty-icon">🏥</div>
+            <h3>No appointments</h3>
+            <p>Book your first vet visit</p><a href="{% url 'appointment_create' %}" class="btn btn-primary">Book
+                Now</a>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

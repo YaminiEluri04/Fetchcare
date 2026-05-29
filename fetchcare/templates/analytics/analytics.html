@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+{% block title %}Analytics{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1>📊 Analytics Dashboard</h1>
+    <p>Comprehensive insights into your dog care data</p>
+</div>
+<div class="page-content">
+    <div class="container">
+        <!-- Stats -->
+        <div class="stats-grid" style="grid-template-columns: repeat(3, 1fr);">
+            <div class="stat-card orange">
+                <div class="stat-card-icon">🐶</div>
+                <div class="stat-card-value">{{ total_dogs }}</div>
+                <div class="stat-card-label">Total Dogs</div>
+            </div>
+            <div class="stat-card green">
+                <div class="stat-card-icon">💉</div>
+                <div class="stat-card-value">{{ total_vaccinations }}</div>
+                <div class="stat-card-label">Total Vaccinations</div>
+            </div>
+            <div class="stat-card blue">
+                <div class="stat-card-icon">🐕</div>
+                <div class="stat-card-value">{{ total_activities }}</div>
+                <div class="stat-card-label">Activities (30 days)</div>
+            </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="dashboard-grid">
+            <div class="chart-card">
+                <h3>💉 Vaccination Status</h3><canvas id="vaccStatusChart" height="250"></canvas>
+            </div>
+            <div class="chart-card">
+                <h3>🐕 Activity by Type</h3><canvas id="actTypeChart" height="250"></canvas>
+            </div>
+        </div>
+        <div class="dashboard-grid" style="margin-top: 24px;">
+            <div class="chart-card">
+                <h3>⚖️ Dog Weights</h3><canvas id="weightChart" height="250"></canvas>
+            </div>
+            <div class="chart-card">
+                <h3>🐶 Breed Distribution</h3><canvas id="breedChart" height="250"></canvas>
+            </div>
+        </div>
+        <div class="dashboard-grid" style="margin-top: 24px;">
+            <div class="chart-card" style="grid-column: span 2;">
+                <h3>📈 Daily Activity (Last 30 Days)</h3><canvas id="dailyActivityChart" height="200"></canvas>
+            </div>
+        </div>
+        <div class="dashboard-grid" style="margin-top: 24px;">
+            <div class="chart-card">
+                <h3>💉 Vaccine Types</h3><canvas id="vaccTypeChart" height="250"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+    const colors = ['#FF9F45', '#C19A6B', '#4CAF50', '#2196F3', '#9C27B0', '#E91E63', '#FF5722', '#607D8B'];
+    const vaccStatus = JSON.parse('{{ vacc_by_status|escapejs }}');
+    const actType = JSON.parse('{{ activity_by_type|escapejs }}');
+    const wData = JSON.parse('{{ weight_data|escapejs }}');
+    const bData = JSON.parse('{{ breed_data|escapejs }}');
+    const dailyAct = JSON.parse('{{ activity_by_day|escapejs }}');
+    const vaccNames = JSON.parse('{{ vaccine_names|escapejs }}');
+
+    new Chart(document.getElementById('vaccStatusChart'), { type: 'doughnut', data: { labels: ['Completed', 'Upcoming', 'Overdue'], datasets: [{ data: [vaccStatus.completed || 0, vaccStatus.upcoming || 0, vaccStatus.overdue || 0], backgroundColor: ['#4CAF50', '#2196F3', '#E53935'], borderWidth: 0 }] }, options: { responsive: true, cutout: '60%', plugins: { legend: { position: 'bottom' } } } });
+
+    new Chart(document.getElementById('actTypeChart'), { type: 'bar', data: { labels: Object.keys(actType), datasets: [{ label: 'Minutes', data: Object.values(actType), backgroundColor: colors, borderRadius: 8, borderSkipped: false }] }, options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } } });
+
+    new Chart(document.getElementById('weightChart'), { type: 'bar', data: { labels: Object.keys(wData), datasets: [{ label: 'Weight (kg)', data: Object.values(wData), backgroundColor: '#FF9F45', borderRadius: 8, borderSkipped: false }] }, options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } } });
+
+    new Chart(document.getElementById('breedChart'), { type: 'pie', data: { labels: Object.keys(bData), datasets: [{ data: Object.values(bData), backgroundColor: colors, borderWidth: 0 }] }, options: { responsive: true, plugins: { legend: { position: 'bottom' } } } });
+
+    const sortedDays = Object.keys(dailyAct).sort();
+    new Chart(document.getElementById('dailyActivityChart'), { type: 'line', data: { labels: sortedDays.map(d => d.slice(5)), datasets: [{ label: 'Minutes', data: sortedDays.map(d => dailyAct[d]), borderColor: '#FF9F45', backgroundColor: 'rgba(255,159,69,0.1)', fill: true, tension: 0.4, pointRadius: 4, pointBackgroundColor: '#FF9F45' }] }, options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } } });
+
+    if (Object.keys(vaccNames).length > 0) {
+        new Chart(document.getElementById('vaccTypeChart'), { type: 'bar', data: { labels: Object.keys(vaccNames), datasets: [{ label: 'Count', data: Object.values(vaccNames), backgroundColor: colors, borderRadius: 8, borderSkipped: false }] }, options: { responsive: true, indexAxis: 'y', plugins: { legend: { display: false } } } });
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,128 @@
+{% extends 'base.html' %}
+{% block title %}{{ dog.name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1>🐶 {{ dog.name }}</h1>
+    <p>{{ dog.get_breed_display }} • {{ dog.age }} years old</p>
+</div>
+<div class="page-content">
+    <div class="container">
+        <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 30px;">
+            <!-- Dog Card -->
+            <div>
+                <div class="card" style="text-align: center; padding: 40px;">
+                    {% if dog.photo %}
+                    <img src="{{ dog.photo.url }}" alt="{{ dog.name }}"
+                        style="width: 160px; height: 160px; border-radius: 50%; object-fit: cover; margin-bottom: 20px; border: 4px solid var(--orange);">
+                    {% else %}
+                    <div style="font-size: 6rem; margin-bottom: 16px;">🐕</div>
+                    {% endif %}
+                    <h2 style="font-family: var(--font-primary); font-size: 1.8rem; font-weight: 800;">{{ dog.name }}
+                    </h2>
+                    <p style="color: var(--orange); font-weight: 600;">{{ dog.get_breed_display }}</p>
+
+                    <div
+                        style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 20px; text-align: center;">
+                        <div class="macro-item">
+                            <div class="macro-value">{{ dog.age }}</div>
+                            <div class="macro-label">Years</div>
+                        </div>
+                        <div class="macro-item">
+                            <div class="macro-value">{{ dog.weight }}</div>
+                            <div class="macro-label">kg</div>
+                        </div>
+                        <div class="macro-item">
+                            <div class="macro-value">{% if dog.gender == 'male' %}♂️{% else %}♀️{% endif %}</div>
+                            <div class="macro-label">{{ dog.get_gender_display }}</div>
+                        </div>
+                        <div class="macro-item">
+                            <div class="macro-value">{{ dog.get_activity_level_display|truncatechars:6 }}</div>
+                            <div class="macro-label">Activity</div>
+                        </div>
+                    </div>
+
+                    <div style="margin-top: 20px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;">
+                        <a href="{% url 'dog_edit' dog.pk %}" class="btn btn-secondary btn-sm">✏️ Edit</a>
+                        <a href="{% url 'health_prediction' %}" class="btn btn-primary btn-sm">🧠 AI Health</a>
+                        <a href="{% url 'health_report' dog.pk %}" class="btn btn-outline btn-sm">📄 Report</a>
+                        <a href="{% url 'dog_delete' dog.pk %}" class="btn btn-danger btn-sm">🗑️ Delete</a>
+                    </div>
+                </div>
+
+                {% if dog.medical_history %}
+                <div class="card" style="margin-top: 16px;">
+                    <h3 style="font-family: var(--font-primary); margin-bottom: 8px;">🏥 Medical History</h3>
+                    <p style="color: var(--gray-600); font-size: 0.9rem;">{{ dog.medical_history }}</p>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Details -->
+            <div>
+                <!-- Vaccinations -->
+                <div class="card" style="margin-bottom: 20px;">
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                        <h3 style="font-family: var(--font-primary); font-weight: 700;">💉 Vaccinations</h3>
+                        <a href="{% url 'vaccination_create' %}" class="btn btn-primary btn-sm">Add</a>
+                    </div>
+                    {% if vaccinations %}
+                    <div class="timeline">
+                        {% for v in vaccinations %}
+                        <div class="timeline-item {{ v.status }}">
+                            <h4>{{ v.vaccine_name }}</h4>
+                            <div class="date">📅 Given: {{ v.date_given|date:"M d, Y" }}{% if v.next_due_date %} &bull;
+                                Due: {{ v.next_due_date|date:"M d, Y" }}{% endif %}</div>
+                            <span class="status-badge status-{{ v.status }}">{{ v.get_status_display }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p style="color: var(--gray-500); text-align: center; padding: 20px;">No vaccination records yet</p>
+                    {% endif %}
+                </div>
+
+                <!-- Appointments -->
+                <div class="card" style="margin-bottom: 20px;">
+                    <h3 style="font-family: var(--font-primary); font-weight: 700; margin-bottom: 16px;">🏥 Recent
+                        Appointments</h3>
+                    {% if appointments %}
+                    {% for a in appointments %}
+                    <div class="notification-card appointment">
+                        <span class="notification-icon">🏥</span>
+                        <div class="notification-content">
+                            <h4>{{ a.vet_name }} - {{ a.vet_clinic }}</h4>
+                            <p>{{ a.appointment_date|date:"M d, Y H:i" }} &bull; {{ a.get_status_display }}</p>
+                        </div>
+                    </div>
+                    {% endfor %}
+                    {% else %}
+                    <p style="color: var(--gray-500); text-align: center; padding: 20px;">No appointments yet</p>
+                    {% endif %}
+                </div>
+
+                <!-- Recent Activities -->
+                <div class="card">
+                    <h3 style="font-family: var(--font-primary); font-weight: 700; margin-bottom: 16px;">🐕 Recent
+                        Activities</h3>
+                    {% if activities %}
+                    {% for a in activities %}
+                    <div class="activity-card">
+                        <div class="activity-icon {{ a.activity_type }}">
+                            {% if a.activity_type == 'walk' %}🚶{% elif a.activity_type == 'exercise' %}🏃{% elif a.activity_type == 'play' %}🎾{% elif a.activity_type == 'training' %}🎓{% else %}✨{% endif %}
+                        </div>
+                        <div>
+                            <strong>{{ a.get_activity_type_display }}</strong>
+                            <p style="color: var(--gray-500); font-size: 0.8rem;">{{ a.duration_minutes }} min &bull; {{ a.date|date:"M d" }}</p>
+                        </div>
+                    </div>
+                    {% endfor %}
+                    {% else %}
+                    <p style="color: var(--gray-500); text-align: center; padding: 20px;">No activities logged yet</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

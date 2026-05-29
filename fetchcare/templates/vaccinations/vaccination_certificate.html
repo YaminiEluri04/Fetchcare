@@ -1,0 +1,270 @@
+{% extends 'base.html' %}
+{% block title %}Vaccination Certificate{% endblock %}
+
+{% block extra_css %}
+<style>
+    .cert-layout {
+        max-width: 700px;
+        margin: 0 auto;
+        padding: 20px;
+    }
+
+    .cert-preview {
+        background: white;
+        border-radius: 20px;
+        padding: 0;
+        box-shadow: 0 8px 40px rgba(0, 0, 0, 0.1);
+        overflow: hidden;
+        border: 3px solid #FF9F45;
+        position: relative;
+    }
+
+    .cert-banner {
+        background: linear-gradient(135deg, #FF9F45, #FF6B35);
+        padding: 30px;
+        text-align: center;
+        color: white;
+    }
+
+    .cert-banner h2 {
+        font-family: 'Outfit', sans-serif;
+        font-size: 1.6rem;
+        font-weight: 800;
+        margin: 0 0 4px;
+    }
+
+    .cert-banner h3 {
+        font-family: 'Outfit', sans-serif;
+        font-size: 1.2rem;
+        font-weight: 600;
+        margin: 0;
+        opacity: 0.9;
+    }
+
+    .cert-banner .paws {
+        font-size: 1.2rem;
+        margin-top: 8px;
+    }
+
+    .cert-id {
+        text-align: center;
+        padding: 12px;
+        font-weight: 700;
+        color: #FF6B35;
+        font-family: 'Outfit', sans-serif;
+        font-size: 1rem;
+        border-bottom: 2px solid #FFE0B2;
+    }
+
+    .cert-body {
+        padding: 28px 32px;
+    }
+
+    .cert-section {
+        margin-bottom: 24px;
+    }
+
+    .cert-section-title {
+        font-family: 'Outfit', sans-serif;
+        font-weight: 700;
+        font-size: 1rem;
+        margin-bottom: 12px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding-bottom: 8px;
+        border-bottom: 2px solid #f0f0f0;
+    }
+
+    .cert-section-title.dog {
+        color: #FF9F45;
+        border-color: #FFE0B2;
+    }
+
+    .cert-section-title.vaccine {
+        color: #4CAF50;
+        border-color: #C8E6C9;
+    }
+
+    .cert-section-title.vet {
+        color: #2196F3;
+        border-color: #BBDEFB;
+    }
+
+    .cert-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 6px 0;
+    }
+
+    .cert-label {
+        color: #757575;
+        font-weight: 500;
+    }
+
+    .cert-value {
+        font-weight: 700;
+        color: #1a1a2e;
+    }
+
+    .cert-footer {
+        background: linear-gradient(135deg, #FF9F45, #FF6B35);
+        padding: 16px;
+        text-align: center;
+        color: white;
+        font-size: 0.82rem;
+    }
+
+    .cert-stamp {
+        position: absolute;
+        bottom: 80px;
+        right: 40px;
+        width: 80px;
+        height: 80px;
+        border: 3px solid #FF9F45;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        transform: rotate(-15deg);
+        opacity: 0.7;
+    }
+
+    .cert-stamp .stamp-text {
+        font-weight: 800;
+        font-size: 0.6rem;
+        color: #FF9F45;
+        text-transform: uppercase;
+    }
+
+    .download-bar {
+        display: flex;
+        justify-content: center;
+        gap: 12px;
+        margin-top: 24px;
+    }
+
+    .download-bar a {
+        padding: 14px 28px;
+        border-radius: 14px;
+        font-weight: 700;
+        text-decoration: none;
+        transition: all 0.3s;
+        font-family: 'Outfit', sans-serif;
+    }
+
+    .download-bar .dl-btn {
+        background: linear-gradient(135deg, #FF9F45, #FF6B35);
+        color: white;
+        box-shadow: 0 4px 15px rgba(255, 107, 53, 0.3);
+    }
+
+    .download-bar .dl-btn:hover {
+        transform: translateY(-2px);
+    }
+
+    .download-bar .back-btn {
+        background: #f0f0f0;
+        color: #666;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="cert-layout">
+    <div class="cert-preview">
+        <div class="cert-banner">
+            <h2>DOG VACCINATION</h2>
+            <h3>CERTIFICATE</h3>
+            <div class="paws">🐾 🐾 🐾</div>
+        </div>
+
+        <div class="cert-id">Certificate ID: {{ vaccination.certificate_id|default:"Pending" }}</div>
+
+        <!-- prettier-ignore -->
+        <div class="cert-body">
+            <!-- Dog Info -->
+            <div class="cert-section">
+                <div class="cert-section-title dog">🐶 Dog Information</div>
+                <div class="cert-row">
+                    <span class="cert-label">Dog Name</span>
+                    <span class="cert-value"><strong>{{ vaccination.dog.name }}</strong></span>
+                </div>
+                <div class="cert-row">
+                    <span class="cert-label">Breed</span>
+                    <span class="cert-value"><strong>{{ vaccination.dog.get_breed_display }}</strong></span>
+                </div>
+                <div class="cert-row">
+                    <span class="cert-label">Age</span>
+                    <span class="cert-value"><strong>{{ vaccination.dog.age }} years</strong></span>
+                </div>
+                <div class="cert-row">
+                    <span class="cert-label">Gender</span>
+                    <span class="cert-value"><strong>{{ vaccination.dog.get_gender_display }}</strong></span>
+                </div>
+                <div class="cert-row">
+                    <span class="cert-label">Owner</span>
+                    <span class="cert-value"><strong>{{ vaccination.dog.owner.username }}</strong></span>
+                </div>
+            </div>
+
+            <!-- Vaccine Info -->
+            <div class="cert-section">
+                <div class="cert-section-title vaccine">💉 Vaccination Details</div>
+                <div class="cert-row">
+                    <span class="cert-label">Vaccine Name</span>
+                    <span class="cert-value"><strong>{{ vaccination.vaccine_name }}</strong></span>
+                </div>
+                <div class="cert-row">
+                    <span class="cert-label">Date Administered</span>
+                    <span class="cert-value"><strong>{{ vaccination.date_given|date:"d F Y" }}</strong></span>
+                </div>
+                <div class="cert-row">
+                    <span class="cert-label">Status</span>
+                    <span class="cert-value"><strong>{{ vaccination.get_status_display }}</strong></span>
+                </div>
+                {% if vaccination.next_due_date %}
+                <div class="cert-row">
+                    <span class="cert-label">Next Due Date</span>
+                    <span class="cert-value"><strong>{{ vaccination.next_due_date|date:"d F Y" }}</strong></span>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Vet Info -->
+            <div class="cert-section">
+                <div class="cert-section-title vet">🏥 Veterinary Information</div>
+                {% if vaccination.vet_clinic %}
+                <div class="cert-row">
+                    <span class="cert-label">Veterinary Clinic</span>
+                    <span class="cert-value"><strong>{{ vaccination.vet_clinic }}</strong></span>
+                </div>
+                {% endif %}
+                {% if vaccination.vet_name %}
+                <div class="cert-row">
+                    <span class="cert-label">Veterinarian</span>
+                    <span class="cert-value"><strong>{{ vaccination.vet_name }}</strong></span>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Stamp -->
+            <div class="cert-stamp">
+                <div class="stamp-text">Certified</div>
+                <div class="stamp-text">FetchCare</div>
+                <div style="font-size: 1rem;">🐾</div>
+            </div>
+        </div>
+
+        <div class="cert-footer">
+            This certificate is digitally generated by FetchCare — AI Smart Dog Care System
+        </div>
+    </div>
+
+    <div class="download-bar">
+        <a href="{% url 'download_certificate' vaccination.pk %}" class="dl-btn">⬇️ Download PDF</a>
+        <a href="{% url 'vaccination_list' %}" class="back-btn">← Back to Vaccinations</a>
+    </div>
+</div>
+{% endblock %}

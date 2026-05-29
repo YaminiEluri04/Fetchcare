@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+{% block title %}AI Breed Detection{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1>&#x1F415; AI Breed Detection</h1>
+    <p>Upload a dog photo and our CNN model will identify the breed</p>
+</div>
+<div class="page-content">
+    <div class="container" style="max-width: 900px;">
+        <div class="card" style="margin-bottom: 30px;">
+            <form method="post" enctype="multipart/form-data" id="breedForm">
+                {% csrf_token %}
+                <label class="upload-area" for="breed-image" style="display: block;">
+                    <div class="upload-icon">&#x1F4F7;</div>
+                    <h3>Upload Dog Image</h3>
+                    <p>Click to upload or drag and drop (JPG, PNG)</p>
+                    <img class="preview-img"
+                        style="display: none; max-height: 200px; margin-top: 16px; border-radius: 12px;">
+                    <input type="file" name="image" id="breed-image" accept="image/*" style="display:none;" required
+                        onchange="this.form.querySelector('.preview-img').src=URL.createObjectURL(this.files[0]); this.form.querySelector('.preview-img').style.display='block';">
+                </label>
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 16px;">&#x1F9E0; Detect
+                    Breed</button>
+            </form>
+            <div class="model-badge" style="margin-top: 12px;">FetchCare BreedNet v2.1 - EfficientNet-B4 - 120+ Breeds
+            </div>
+        </div>
+
+        {% if result %}
+        <div class="ai-result-card">
+            <div class="ai-result-header">
+                <div class="ai-icon">&#x1F415;</div>
+                <div>
+                    <h3>{{ result.breed }}</h3>
+                    <span style="color: #757575; font-size: 0.9rem;">from {{ result.origin }} - {{ result.size }}</span>
+                </div>
+                <div class="confidence">
+                    <div class="confidence-score">{{ result.confidence }}%</div>
+                    <div class="confidence-label">Confidence</div>
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 24px;">
+                <div>
+                    <h4 style="font-family: Outfit, sans-serif; font-weight: 700; margin-bottom: 8px;">Breed Info</h4>
+                    <div class="macro-grid" style="grid-template-columns: 1fr 1fr;">
+                        <div class="macro-item">
+                            <div class="macro-label">Origin</div>
+                            <div style="font-weight: 600;">{{ result.origin }}</div>
+                        </div>
+                        <div class="macro-item">
+                            <div class="macro-label">Size</div>
+                            <div style="font-weight: 600;">{{ result.size }}</div>
+                        </div>
+                        <div class="macro-item">
+                            <div class="macro-label">Life Span</div>
+                            <div style="font-weight: 600;">{{ result.life_span }}</div>
+                        </div>
+                        <div class="macro-item">
+                            <div class="macro-label">Temperament</div>
+                            <div style="font-weight: 600; font-size: 0.75rem;">{{ result.temperament }}</div>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <h4 style="font-family: Outfit, sans-serif; font-weight: 700; margin-bottom: 8px;">Alternative
+                        Predictions</h4>
+                    {% for alt in result.alternative_predictions %}
+                    <div style="margin-bottom: 8px;">
+                        <div style="display: flex; justify-content: space-between; font-size: 0.85rem;">
+                            <span>{{ alt.breed }}</span>
+                            <span style="font-weight: 600;">{{ alt.confidence }}%</span>
+                        </div>
+                        <div class="risk-bar">
+                            <div class="risk-bar-fill" style="width: {{ alt.confidence }}%; background: #C19A6B;"></div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="card" style="background: #FFF8E7; border: 1px solid rgba(193,154,107,0.15);">
+                <h4 style="font-family: Outfit, sans-serif; font-weight: 700; margin-bottom: 8px;">Care Tips</h4>
+                <p style="color: #616161;">{{ result.care_tips }}</p>
+                <div style="margin-top: 12px;">
+                    <p style="font-size: 0.9rem;"><strong>Exercise:</strong> {{ result.exercise }}</p>
+                    <p style="font-size: 0.9rem;"><strong>Diet:</strong> {{ result.diet }}</p>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

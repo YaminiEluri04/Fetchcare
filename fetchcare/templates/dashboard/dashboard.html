@@ -1,0 +1,203 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="dashboard-layout">
+    <div class="container">
+        <div class="dashboard-header">
+            <h1>&#x1F43E; Welcome, {{ user.first_name|default:user.username }}!</h1>
+            <p>Here's an overview of your dog care management</p>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card orange">
+                <div class="stat-card-icon">&#x1F436;</div>
+                <div class="stat-card-value">{{ total_dogs }}</div>
+                <div class="stat-card-label">Total Dogs</div>
+            </div>
+            <div class="stat-card green">
+                <div class="stat-card-icon">&#x1F489;</div>
+                <div class="stat-card-value">{{ upcoming_vaccines }}</div>
+                <div class="stat-card-label">Upcoming Vaccines</div>
+            </div>
+            <div class="stat-card red">
+                <div class="stat-card-icon">&#x26A0;&#xFE0F;</div>
+                <div class="stat-card-value">{{ overdue_vaccines }}</div>
+                <div class="stat-card-label">Overdue Vaccines</div>
+            </div>
+            <div class="stat-card blue">
+                <div class="stat-card-icon">&#x1F514;</div>
+                <div class="stat-card-value">{{ notification_count }}</div>
+                <div class="stat-card-label">Notifications</div>
+            </div>
+        </div>
+
+        <div class="card" style="margin-bottom: 24px; padding: 20px;">
+            <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+                <a href="{% url 'dog_create' %}" class="btn btn-primary btn-sm">&#x1F43E; Add Dog</a>
+                <a href="{% url 'smart_vaccination_create' %}" class="btn btn-primary btn-sm"
+                    style="background:linear-gradient(135deg,#FF9F45,#FF6B35);">🧠 Smart Vaccination</a>
+                <a href="{% url 'vaccination_create' %}" class="btn btn-secondary btn-sm">&#x1F489; Add Vaccine</a>
+                <a href="{% url 'vet_appointment_book' %}" class="btn btn-primary btn-sm"
+                    style="background:linear-gradient(135deg,#00BCD4,#00838F);">&#x1F3E5; Book Vet Appointment</a>
+                <a href="{% url 'vet_appointment_list' %}" class="btn btn-secondary btn-sm">📋 Appointments</a>
+                <a href="{% url 'vaccination_timeline' %}" class="btn btn-secondary btn-sm"
+                    style="background:linear-gradient(135deg,#7C4DFF,#536DFE);color:white;">📊 Timeline</a>
+                <a href="{% url 'nearby_vets' %}" class="btn btn-secondary btn-sm">&#x1F3E5; Nearby Vets</a>
+                <a href="{% url 'activity_create' %}" class="btn btn-secondary btn-sm">&#x1F415; Log Activity</a>
+                <a href="{% url 'breed_detection' %}" class="btn btn-outline btn-sm">&#x1F9E0; AI Breed Detection</a>
+                <a href="{% url 'mood_detection' %}" class="btn btn-outline btn-sm">&#x1F60A; Mood Detection</a>
+                <a href="{% url 'diet_planner' %}" class="btn btn-outline btn-sm">&#x1F356; Diet Planner</a>
+                <a href="{% url 'analytics' %}" class="btn btn-outline btn-sm">&#x1F4CA; Analytics</a>
+            </div>
+        </div>
+
+        <div class="dashboard-grid">
+            <div class="chart-card">
+                <h3>&#x1F415; Weekly Activity (Minutes)</h3>
+                <canvas id="activityChart" height="200"></canvas>
+            </div>
+            <div class="chart-card">
+                <h3>&#x1F489; Vaccination Status</h3>
+                <canvas id="vaccChart" height="200"></canvas>
+            </div>
+        </div>
+
+        <div class="dashboard-grid" style="margin-top: 24px;">
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                    <h3 style="font-family: Outfit, sans-serif; font-weight: 700;">&#x1F436; My Dogs</h3>
+                    <a href="{% url 'dog_list' %}" class="btn btn-sm btn-outline">View All</a>
+                </div>
+                {% for dog in dogs %}
+                <div class="activity-card">
+                    <div style="font-size: 2rem;">&#x1F415;</div>
+                    <div style="flex: 1;">
+                        <strong>{{ dog.name }}</strong>
+                        <p style="color: #757575; font-size: 0.8rem;">{{ dog.get_breed_display }} - {{ dog.age }} yrs -
+                            {{ dog.weight }} kg</p>
+                    </div>
+                    <a href="{% url 'dog_detail' dog.pk %}" class="btn btn-primary btn-sm">View</a>
+                </div>
+                {% empty %}
+                <p style="text-align: center; color: #757575; padding: 20px;">No dogs added yet. <a
+                        href="{% url 'dog_create' %}" style="color: #FF9F45; font-weight: 600;">Add one!</a></p>
+                {% endfor %}
+            </div>
+
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                    <h3 style="font-family: Outfit, sans-serif; font-weight: 700;">&#x1F3E5; Upcoming Appointments</h3>
+                    <a href="{% url 'appointments' %}" class="btn btn-sm btn-outline">View All</a>
+                </div>
+                {% for a in upcoming_appointments %}
+                <div class="notification-card appointment">
+                    <span class="notification-icon">&#x1F3E5;</span>
+                    <div class="notification-content">
+                        <h4>{{ a.vet_name }}</h4>
+                        <p>{{ a.dog.name }} - {{ a.appointment_date|date:"M d, H:i" }}</p>
+                    </div>
+                </div>
+                {% empty %}
+                <p style="text-align: center; color: #757575; padding: 20px;">No upcoming appointments</p>
+                {% endfor %}
+
+                {% for b in upcoming_vet_bookings %}
+                <div class="notification-card appointment">
+                    <span class="notification-icon">&#x1F3E5;</span>
+                    <div class="notification-content">
+                        <h4>{{ b.clinic_name }}</h4>
+                        <p>{{ b.dog.name }} - {{ b.vet_name }} - {{ b.appointment_date|date:"M d" }} {{
+                            b.get_time_display }}</p>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- AI Recommendations -->
+            {% if ai_recommendations %}
+            <div class="card">
+                <h3 style="font-family: Outfit, sans-serif; font-weight: 700; margin-bottom: 16px;">🧠 AI Vaccine
+                    Recommendations</h3>
+                {% for rec in ai_recommendations|slice:":5" %}
+                <div
+                    style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;margin-bottom:8px;background:{% if rec.urgency == 'critical' %}#FCE4EC{% elif rec.urgency == 'high' %}#FFF3E0{% elif rec.urgency == 'medium' %}#E3F2FD{% else %}#E8F5E9{% endif %};">
+                    <span style="font-size:1.2rem;">🧠</span>
+                    <div style="flex:1;font-size:0.85rem;">
+                        <strong>{{ rec.dog_name }}</strong> — {{ rec.message }}
+                    </div>
+                    <span
+                        style="padding:2px 8px;border-radius:12px;font-size:0.7rem;font-weight:700;text-transform:uppercase;color:white;background:{% if rec.urgency == 'critical' %}#E53935{% elif rec.urgency == 'high' %}#FF9800{% elif rec.urgency == 'medium' %}#2196F3{% else %}#4CAF50{% endif %};">{{
+                        rec.urgency }}</span>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+    var actData = {{ activity_chart_data| safe }};
+    new Chart(document.getElementById('activityChart'), {
+        type: 'bar',
+        data: {
+            labels: Object.keys(actData).map(function (k) { return k.charAt(0).toUpperCase() + k.slice(1); }),
+            datasets: [{
+                label: 'Minutes',
+                data: Object.values(actData),
+                backgroundColor: ['#4CAF50', '#FF9F45', '#2196F3', '#9C27B0', '#E91E63'],
+                borderRadius: 8,
+                borderSkipped: false
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true } }
+        }
+    });
+
+    var vaccData = {{ vacc_chart_data| safe }};
+    new Chart(document.getElementById('vaccChart'), {
+        type: 'doughnut',
+        data: {
+            labels: ['Completed', 'Upcoming', 'Overdue'],
+            datasets: [{
+                data: [vaccData.completed, vaccData.upcoming, vaccData.overdue],
+                backgroundColor: ['#4CAF50', '#2196F3', '#E53935'],
+                borderWidth: 0,
+                spacing: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            cutout: '65%',
+            plugins: { legend: { position: 'bottom' } }
+        }
+    });
+
+    // Request location permission and send to backend
+    if ("geolocation" in navigator) {
+        navigator.geolocation.getCurrentPosition(function (position) {
+            const lat = position.coords.latitude;
+            const lon = position.coords.longitude;
+
+            fetch("{% url 'update_location' %}", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": "{{ csrf_token }}"
+                },
+                body: JSON.stringify({ latitude: lat, longitude: lon })
+            }).then(response => response.json())
+                .then(data => console.log("Location updated:", data))
+                .catch(error => console.error("Error updating location:", error));
+        }, function (error) {
+            console.warn("Geolocation warning:", error.message);
+        });
+    }
+</script>
+{% endblock %}

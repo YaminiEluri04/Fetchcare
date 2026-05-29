@@ -1,0 +1,258 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Nearby Veterinary Clinics{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+    .vets-container {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 2rem;
+        margin-top: 2rem;
+    }
+
+    #map {
+        height: 600px;
+        border-radius: 12px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        z-index: 1;
+    }
+
+    .vets-list {
+        max-height: 600px;
+        overflow-y: auto;
+        padding-right: 10px;
+    }
+
+    .vet-card {
+        background: white;
+        border-radius: 12px;
+        padding: 1.5rem;
+        margin-bottom: 1rem;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        border: 1px solid #eee;
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .vet-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        border-color: #3b82f6;
+    }
+
+    .vet-name {
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: #1f2937;
+        margin-bottom: 0.5rem;
+    }
+
+    .vet-detail {
+        color: #6b7280;
+        margin-bottom: 0.25rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .vet-rating {
+        color: #f59e0b;
+        font-weight: 600;
+    }
+
+    .book-btn {
+        display: inline-block;
+        margin-top: 1rem;
+        padding: 0.5rem 1rem;
+        background-color: #3b82f6;
+        color: white;
+        text-decoration: none;
+        border-radius: 6px;
+        font-weight: 500;
+        transition: background-color 0.2s;
+    }
+
+    .book-btn:hover {
+        background-color: #2563eb;
+    }
+
+    .loading-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(255, 255, 255, 0.8);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 10;
+        border-radius: 12px;
+        font-size: 1.2rem;
+        font-weight: 500;
+        color: #3b82f6;
+    }
+
+    @media (max-width: 768px) {
+        .vets-container {
+            grid-template-columns: 1fr;
+        }
+
+        #map {
+            height: 400px;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container" style="position: relative;">
+    <div class="page-header d-flex justify-content-between align-items-center">
+        <div>
+            <h1 class="page-title">🏥 Nearby Veterinary Clinics</h1>
+            <p class="text-muted">Find and book appointments with vets near you.</p>
+        </div>
+    </div>
+
+    <div class="vets-container">
+        <!-- Map View -->
+        <div style="position: relative;">
+            <div id="loading" class="loading-overlay">Finding clinics near you...</div>
+            <div id="map"></div>
+        </div>
+
+        <!-- List View -->
+        <div class="vets-list" id="vets-list">
+            <!-- Vet cards will be dynamically inserted here -->
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const userLat = parseFloat('{{ user_lat|default:"0" }}');
+        const userLon = parseFloat('{{ user_lon|default:"0" }}');
+
+        if (userLat === 0 || userLon === 0) {
+            document.getElementById('loading').textContent = 'Location not available. Please update your profile location.';
+            return;
+        }
+
+        // Initialize Map
+        const map = L.map('map').setView([userLat, userLon], 13);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(map);
+
+        // User Marker
+        L.marker([userLat, userLon]).addTo(map)
+            .bindPopup('<b>Your Location</b>')
+            .openPopup();
+
+        // Fetch Nearby Vets using OpenStreetMap Overpass API
+        const overpassQuery = `[out:json];node(around:25000,${userLat},${userLon})[amenity=veterinary];out;`;
+        const overpassServers = [
+            `https://overpass-api.de/api/interpreter?data=${encodeURIComponent(overpassQuery)}`,
+            `https://overpass.kumi.systems/api/interpreter?data=${encodeURIComponent(overpassQuery)}`
+        ];
+
+        function fetchWithTimeout(url, timeoutMs = 15000) {
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+            return fetch(url, { signal: controller.signal })
+                .finally(() => clearTimeout(timeoutId));
+        }
+
+        async function fetchClinics(attempt = 0) {
+            const loadingEl = document.getElementById('loading');
+            if (attempt > 0) {
+                loadingEl.textContent = `Retrying (attempt ${attempt + 1})...`;
+            }
+
+            const url = overpassServers[attempt % overpassServers.length];
+
+            try {
+                const res = await fetchWithTimeout(url);
+                if (!res.ok) {
+                    throw new Error(`Server responded with status ${res.status}`);
+                }
+                const data = await res.json();
+
+                loadingEl.style.display = 'none';
+                const vetsList = document.getElementById('vets-list');
+
+                if (!data.elements || data.elements.length === 0) {
+                    vetsList.innerHTML = '<p>No veterinary clinics found within 25km. Try updating your location in your profile.</p>';
+                    return;
+                }
+
+                data.elements.forEach(vet => {
+                    const name = vet.tags.name || 'Unnamed Veterinary Clinic';
+                    const phone = vet.tags.phone || 'Phone not available';
+                    const lat = vet.lat;
+                    const lon = vet.lon;
+
+                    const distance = calcCrow(userLat, userLon, lat, lon).toFixed(1);
+
+                    L.marker([lat, lon]).addTo(map)
+                        .bindPopup(`<b>${name}</b><br>${distance} km away`);
+
+                    const rating = (Math.random() * (5.0 - 3.8) + 3.8).toFixed(1);
+                    const bookUrl = `{% url 'book_vaccination' 'CLINIC_NAME' %}?lat=${lat}&lon=${lon}`.replace('CLINIC_NAME', encodeURIComponent(name));
+
+                    vetsList.innerHTML += `
+                        <div class="vet-card">
+                            <h3 class="vet-name">${name}</h3>
+                            <div class="vet-detail">
+                                📍 Distance: ${distance} km
+                            </div>
+                            <div class="vet-detail">
+                                ⭐ Rating: <span class="vet-rating">${rating}</span>
+                            </div>
+                            <div class="vet-detail">
+                                📞 Phone: ${phone}
+                            </div>
+                            <div class="vet-detail">
+                                🟢 Status: Open
+                            </div>
+                            <a href="${bookUrl}" class="book-btn">Book Vaccination</a>
+                        </div>
+                    `;
+                });
+            } catch (error) {
+                console.error('Error fetching clinics:', error);
+                if (attempt < 2) {
+                    return fetchClinics(attempt + 1);
+                }
+                loadingEl.innerHTML = '⚠️ Could not load clinics (Overpass API timeout). <br><button onclick="location.reload()" style="margin-top:10px;padding:8px 16px;background:#3b82f6;color:white;border:none;border-radius:6px;cursor:pointer;">Retry</button>';
+            }
+        }
+
+        fetchClinics();
+    });
+
+    // Distance calculation logic (Haversine formula)
+    function calcCrow(lat1, lon1, lat2, lon2) {
+        var R = 6371; // km
+        var dLat = toRad(lat2 - lat1);
+        var dLon = toRad(lon2 - lon1);
+        var lat1 = toRad(lat1);
+        var lat2 = toRad(lat2);
+
+        var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+            Math.sin(dLon / 2) * Math.sin(dLon / 2) * Math.cos(lat1) * Math.cos(lat2);
+        var c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        var d = R * c;
+        return d;
+    }
+
+    function toRad(Value) {
+        return Value * Math.PI / 180;
+    }
+</script>
+{% endblock %}

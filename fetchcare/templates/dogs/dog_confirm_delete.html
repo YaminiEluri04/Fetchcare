@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block title %}Delete {{ dog.name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1>🗑️ Delete Dog</h1>
+    <p>This action cannot be undone</p>
+</div>
+<div class="page-content">
+    <div class="container">
+        <div class="form-container">
+            <div class="form-card" style="text-align: center;">
+                <div style="font-size: 4rem; margin-bottom: 16px;">😢</div>
+                <h2 style="font-family: var(--font-primary); margin-bottom: 12px;">Delete {{ dog.name }}?</h2>
+                <p style="color: var(--gray-600); margin-bottom: 24px;">This will permanently remove {{ dog.name }}'s
+                    profile, vaccination records, appointments, and all associated data.</p>
+                <form method="post">
+                    {% csrf_token %}
+                    <div style="display: flex; gap: 12px; justify-content: center;">
+                        <button type="submit" class="btn btn-danger">🗑️ Yes, Delete</button>
+                        <a href="{% url 'dog_detail' dog.pk %}" class="btn btn-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

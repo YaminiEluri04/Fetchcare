@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% block title %}My Dogs{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1>🐶 My Dogs</h1>
+    <p>Manage your furry family members</p>
+</div>
+<div class="page-content">
+    <div class="container">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
+            <h2 style="font-family: var(--font-primary); font-weight: 700; color: var(--dark);">
+                {% if dogs %}{{ dogs.count }} Dog{{ dogs.count|pluralize }}{% else %}No Dogs Yet{% endif %}
+            </h2>
+            <a href="{% url 'dog_create' %}" class="btn btn-primary">🐾 Add New Dog</a>
+        </div>
+
+        {% if dogs %}
+        <div class="features-grid">
+            {% for dog in dogs %}
+            <div class="dog-card">
+                <div class="dog-card-image">
+                    {% if dog.photo %}
+                    <img src="{{ dog.photo.url }}" alt="{{ dog.name }}">
+                    {% else %}
+                    🐕
+                    {% endif %}
+                </div>
+                <div class="dog-card-body">
+                    <h3 class="dog-card-name">{{ dog.name }}</h3>
+                    <p class="dog-card-breed">{{ dog.get_breed_display }}</p>
+                    <div class="dog-card-info">
+                        <span>🎂 {{ dog.age }} yrs</span>
+                        <span>⚖️ {{ dog.weight }} kg</span>
+                        <span>{% if dog.gender == 'male' %}♂️{% else %}♀️{% endif %} {{ dog.get_gender_display }}</span>
+                    </div>
+                    <div class="dog-card-actions">
+                        <a href="{% url 'dog_detail' dog.pk %}" class="btn btn-primary btn-sm">View Profile</a>
+                        <a href="{% url 'dog_edit' dog.pk %}" class="btn btn-secondary btn-sm">Edit</a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">🐕</div>
+            <h3>No dogs added yet</h3>
+            <p>Add your first furry friend to get started with AI-powered care!</p>
+            <a href="{% url 'dog_create' %}" class="btn btn-primary">🐾 Add Your First Dog</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

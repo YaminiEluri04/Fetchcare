@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block title %}Activities{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1>🐕 Activity Tracker</h1>
+    <p>Track your dog's daily activities</p>
+</div>
+<div class="page-content">
+    <div class="container" style="max-width: 800px;">
+        <div style="display: flex; justify-content: flex-end; margin-bottom: 20px;">
+            <a href="{% url 'activity_create' %}" class="btn btn-primary">🐕 Log Activity</a>
+        </div>
+        {% for a in activities %}
+        <div class="activity-card">
+            <div class="activity-icon {{ a.activity_type }}">
+                {% if a.activity_type == 'walk' %}🚶{% elif a.activity_type == 'exercise' %}🏃{% elif a.activity_type == 'play' %}🎾{% elif a.activity_type == 'training' %}🎓{% else %}✨{% endif %}
+            </div>
+            <div style="flex: 1;">
+                <strong>{{ a.get_activity_type_display }}</strong> — {{ a.dog.name }}
+                <p style="color: var(--gray-500); font-size: 0.8rem;">{{ a.duration_minutes }} min &bull; {{ a.date|date:"M d, Y" }}</p>
+            </div>
+        </div>
+        {% empty %}
+        <div class="empty-state">
+            <div class="empty-icon">🐕</div>
+            <h3>No activities logged</h3>
+            <p>Start tracking your dog's daily routines</p><a href="{% url 'activity_create' %}"
+                class="btn btn-primary">Log Activity</a>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
